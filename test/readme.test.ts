@@ -21,7 +21,7 @@ function citedLineCounts(readme: string) {
 }
 
 describe('given the comparison tables in the native READMEs', () => {
-  for (const readme of ['native/linux/README.md', 'native/macos/README.md']) {
+  for (const readme of ['native/linux/README.md', 'native/macos/README.md', 'native/windows/README.md']) {
     it(`when ${readme} is read, then every cited source exists and its line count equals wc -l`, () => {
       const cited = citedLineCounts(readme);
       assert.ok(cited.length >= 4, `${readme} cites only ${cited.length} sources`);
@@ -42,9 +42,18 @@ describe('given the comparison tables in the native READMEs', () => {
     for (const file of ['main.swift', 'build.sh', 'App.tsx', 'App.css']) assert.ok(names.includes(file), file);
   });
 
-  it('when the two native READMEs are read, then each links to the other', () => {
-    assert.match(read('native/macos/README.md'), /\]\(\.\.\/linux\/README\.md\)/);
-    assert.match(read('native/linux/README.md'), /\]\(\.\.\/macos\/README\.md\)/);
+  it('when the Windows table is read, then it cites main.cpp, app.manifest, build.ps1, App.tsx and App.css', () => {
+    const names = citedLineCounts('native/windows/README.md').map((c) => basename(c.path));
+    for (const file of ['main.cpp', 'app.manifest', 'build.ps1', 'App.tsx', 'App.css']) assert.ok(names.includes(file), file);
+  });
+
+  it('when the native READMEs are read, then each links to the other two', () => {
+    const systems = ['macos', 'linux', 'windows'];
+    for (const from of systems) {
+      for (const to of systems.filter((s) => s !== from)) {
+        assert.ok(read(`native/${from}/README.md`).includes(`](../${to}/README.md)`), `${from} -> ${to}`);
+      }
+    }
   });
 
   it('when the binary sizes are written, then they are the ones measured in CI"', () => {
@@ -102,10 +111,11 @@ describe('given the repository README', () => {
     assert.match(text, /92,608 bytes/);
   });
 
-  it('when the native versions are mentioned, then both link to their folders', () => {
+  it('when the native versions are mentioned, then all three link to their folders', () => {
     const text = readme();
     assert.match(text, /\]\(native\/macos\)/);
     assert.match(text, /\]\(native\/linux\)/);
+    assert.match(text, /\]\(native\/windows\)/);
   });
 
   it('when the language variants are read, then the README explains the pt-BR packages, their file names and the manifest', () => {

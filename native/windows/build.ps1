@@ -20,11 +20,12 @@ if (-not $vs) {
 $obj = Join-Path ([IO.Path]::GetTempPath()) "hello-forge-$PID"
 New-Item -ItemType Directory -Force $obj | Out-Null
 $env:HF_VCVARS = Join-Path $vs ('VC\Auxiliary\Build\' + $(if ($arm) { 'vcvarsarm64.bat' } else { 'vcvars64.bat' }))
+$env:HF_INSTALLER = Split-Path $vswhere  # vcvars calls vswhere by name
 $env:HF_SRC = $PSScriptRoot
 $env:HF_OUT = $Out
 $env:HF_OBJ = $obj
 try {
-  cmd /d /s /c 'call "%HF_VCVARS%" >nul && cl /nologo /std:c++20 /O1 /GR- /Gy /Gw /MT /utf-8 /W4 /WX "%HF_SRC%\main.cpp" /Fo"%HF_OBJ%\\" /Fe"%HF_OUT%\hello-forge.exe" /link /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup /OPT:REF /OPT:ICF /MANIFEST:EMBED /MANIFESTINPUT:"%HF_SRC%\app.manifest" user32.lib gdi32.lib'
+  cmd /d /s /c 'set "PATH=%HF_INSTALLER%;%PATH%" && call "%HF_VCVARS%" >nul && cl /nologo /std:c++20 /O1 /GR- /Gy /Gw /MT /utf-8 /W4 /WX "%HF_SRC%\main.cpp" /Fo"%HF_OBJ%\\" /Fe"%HF_OUT%\hello-forge.exe" /link /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup /OPT:REF /OPT:ICF /MANIFEST:EMBED /MANIFESTINPUT:"%HF_SRC%\app.manifest" user32.lib gdi32.lib'
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
   Remove-Item -Recurse -Force $obj

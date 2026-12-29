@@ -71,15 +71,17 @@ describe('given the hand-written native Windows hello (C++ + Win32), read as tex
   });
 });
 
-describe('given the native Windows hello and a Windows machine with the Visual Studio C++ tools', { skip: !hasMsvc && skipReason }, () => {
+describe('given the native Windows hello and a Windows machine with the Visual Studio C++ tools', { skip: !hasMsvc && !(process.platform === 'win32' && process.env.CI) && skipReason }, () => {
   let out = '';
   let binary = '';
+  let buildErrors = '';
   const run = (...args: string[]) => spawnSync(binary, args, { encoding: 'utf8' });
 
   before(() => {
     out = mkdtempSync(join(tmpdir(), 'hello native windows-'));
     const result = build(out);
     assert.equal(result.status, 0, result.stdout + result.stderr);
+    buildErrors = result.stderr;
     binary = join(out, 'hello-forge.exe');
   });
   after(() => rmSync(out, { recursive: true, force: true }));
@@ -87,6 +89,10 @@ describe('given the native Windows hello and a Windows machine with the Visual S
   it('when built into a folder with spaces, then hello-forge.exe is the only file there', () => {
     assert.deepEqual(readdirSync(out), ['hello-forge.exe']);
     console.log(`# native windows hello-forge binary size: ${statSync(binary).size} bytes`);
+  });
+
+  it('when built, then nothing is printed on stderr', () => {
+    assert.equal(buildErrors, '');
   });
 
   it('when run with --greet, then it prints the greeting with a plain newline (no \\r)', () => {

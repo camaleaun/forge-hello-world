@@ -23,7 +23,7 @@ open native/macos/build/hello-forge.app
 
 The hand-written version stays at the 0.2 feature set (no language-download progress bar, no shortcut hint, no `@media` rule), so the forge column of this table does more than the native one.
 
-The same comparison for Linux (C++ + GTK 4) is in [`../linux/README.md`](../linux/README.md).
+The same comparison for Linux (C++ + GTK 4) is in [`../linux/README.md`](../linux/README.md), and for Windows (C++ + Win32) in [`../windows/README.md`](../windows/README.md).
 
 ## Is a fixed size or a fixed position required? No.
 - **Size:** it is decided by the window's *style mask*. This hello passes `[.titled, .closable, .miniaturizable, .resizable]`, so it can be

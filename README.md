@@ -20,7 +20,7 @@ export function greet() { message.set(__('Hello, world!')); }
 
 Choosing a language and pressing OK shows the second screen: the window changes size (it is not resizable). Back returns to the language dialog.
 
-The same app written by hand is in [`native/macos`](native/macos) (Swift + AppKit) and [`native/linux`](native/linux) (C++ + GTK 4) so you can compare the code, the size and what forge adds.
+The same app written by hand is in [`native/macos`](native/macos) (Swift + AppKit), [`native/linux`](native/linux) (C++ + GTK 4) and [`native/windows`](native/windows) (C++ + Win32) so you can compare the code, the size and what forge adds.
 
 ## Try it
 With a forge checkout next to this repository (`../forge`, or set `FORGE_HOME`):
