@@ -65,3 +65,14 @@ describe('given ci.yml', () => {
     assert.match(test, /FORGE_HOME: /);
   });
 });
+
+describe('given the Windows job of ci.yml', () => {
+  const windows = () => ci().match(/^  windows:\n([\s\S]*?)(?=^  [a-z-]+:\n|(?![\s\S]))/m)?.[0] ?? '';
+
+  it('when read, then it runs the tests on x64 and arm64 with the pinned forge', () => {
+    assert.match(windows(), /os: \[windows-2025, windows-11-arm\]/);
+    assert.match(windows(), /cat \.forge-ref/);
+    assert.match(windows(), /run: npm test/);
+    assert.ok(!/does not build Windows apps/.test(windows()), 'it does now');
+  });
+});

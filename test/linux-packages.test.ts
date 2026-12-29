@@ -4,9 +4,10 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { arch, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const project = new URL('../', import.meta.url).pathname;
-const forgeHome = process.env.FORGE_HOME ?? new URL('../../forge', import.meta.url).pathname;
+const project = fileURLToPath(new URL('../', import.meta.url));
+const forgeHome = process.env.FORGE_HOME ?? fileURLToPath(new URL('../../forge', import.meta.url));
 const version: string = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')).version;
 const has = (command: string, ...args: string[]) => spawnSync(command, args).status === 0;
 const canPackage = process.platform === 'linux' && has('cmake', '--version') && has('cpack', '--version') && has('pkg-config', '--exists', 'gtk4', 'libsoup-3.0');
@@ -16,7 +17,7 @@ let work = '';
 describe('given hello-forge built and packaged on Linux', { skip: !canPackage && 'needs Linux with cmake, cpack, GTK 4 and libsoup 3' }, () => {
   before(() => {
     work = mkdtempSync(join(tmpdir(), 'hello-forge-pkg-'));
-    const generated = spawnSync(join(forgeHome, 'bin/forge'), ['build', '--target', 'linux', '--project', project, '--out', join(work, 'src')], { encoding: 'utf8' });
+    const generated = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', join(forgeHome, 'src/cli/forge.ts'), 'build', '--target', 'linux', '--project', project, '--out', join(work, 'src')], { encoding: 'utf8' });
     assert.equal(generated.status, 0, generated.stderr);
     for (const args of [['-S', join(work, 'src'), '-B', join(work, 'build'), '-DCMAKE_BUILD_TYPE=Release'], ['--build', join(work, 'build')]]) {
       const step = spawnSync('cmake', args, { encoding: 'utf8' });

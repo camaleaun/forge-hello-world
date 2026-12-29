@@ -16,6 +16,7 @@ export default function Hello() {
         <button primary class="hello-greet" onClick={greet}>{__('Greet')}</button>
         <only macos><text class="hello-hint">{__('Quit with Cmd+Q')}</text></only>
         <only linux><text class="hello-hint">{__('Quit with Ctrl+Q')}</text></only>
+        <only windows><text class="hello-hint">{__('Quit with Alt+F4')}</text></only>
       </view>
       <view class="hello-divider" />
       <view class="hello-footer">

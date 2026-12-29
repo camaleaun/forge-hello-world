@@ -14,7 +14,7 @@ open native/macos/build/hello-forge.app
 
 | | forge version | hand-written Swift |
 |---|---|---|
-| What you write | `../../App.tsx` (19 lines) + `../../App.css` (7 lines) + `../../screens/Language.tsx` (23 lines) + `../../screens/Language.css` (11 lines) + `../../screens/Hello.tsx` (27 lines) + `../../screens/Hello.css` (14 lines) + `../../languages/pt-BR.lang` (12 lines) | `main.swift` (76 lines) + `build.sh` (31 lines) that makes the `.app` |
+| What you write | `../../App.tsx` (19 lines) + `../../App.css` (7 lines) + `../../screens/Language.tsx` (23 lines) + `../../screens/Language.css` (11 lines) + `../../screens/Hello.tsx` (28 lines) + `../../screens/Hello.css` (14 lines) + `../../languages/pt-BR.lang` (13 lines) | `main.swift` (76 lines) + `build.sh` (31 lines) that makes the `.app` |
 | What gets compiled | about 2,000 lines of generated Objective-C++/C++/CMake (not written by you) | the 76 lines above |
 | Binary size (arm64, CI) | 131,224 bytes (with the language support) | 100,688 bytes (links the system Swift runtime) |
 | Same source also runs | in the browser preview (`forge start`), on Linux, later Windows/web/mobile | macOS only |
@@ -23,7 +23,7 @@ open native/macos/build/hello-forge.app
 
 The hand-written version stays at the 0.2 feature set (no language-download progress bar, no shortcut hint, no `@media` rule), so the forge column of this table does more than the native one.
 
-The same comparison for Linux (C++ + GTK 4) is in [`../linux/README.md`](../linux/README.md).
+The same comparison for Linux (C++ + GTK 4) is in [`../linux/README.md`](../linux/README.md), and for Windows (C++ + Win32) in [`../windows/README.md`](../windows/README.md).
 
 ## Is a fixed size or a fixed position required? No.
 - **Size:** it is decided by the window's *style mask*. This hello passes `[.titled, .closable, .miniaturizable, .resizable]`, so it can be

@@ -4,8 +4,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const dir = new URL('../native/linux/', import.meta.url).pathname;
+const dir = fileURLToPath(new URL('../native/linux/', import.meta.url));
 const buildScript = join(dir, 'build.sh');
 const read = (file: string) => readFileSync(join(dir, file), 'utf8');
 const swift = readFileSync(new URL('../native/macos/main.swift', import.meta.url), 'utf8');

@@ -9,7 +9,7 @@ The smallest [forge](https://github.com/camaleaun/forge) app: a label, a button 
 - `package.json`: app name and version.
 - `App.tsx`: the two screens in `<steps>` and the CLI command (`--greet`).
 - `screens/Language.tsx` and `screens/Language.css`: screen 1, a 420x180 language dialog like the first one of a classic installer: a prompt, the language dropdown, the language-download progress bar (`<progress source="language-download" />`), and **OK** (the default button, Enter; disabled while a language pack downloads) and **Cancel** (Escape) at the bottom right.
-- `screens/Hello.tsx` and `screens/Hello.css`: screen 2, 600x440: the greeting (`state`, a handler), the per-target `<only macos>`/`<only linux>` shortcut hint, a thin divider, and a footer with **Back** and **Greet** (the default button) together and **Close** apart.
+- `screens/Hello.tsx` and `screens/Hello.css`: screen 2, 600x440: the greeting (`state`, a handler), the per-target `<only macos>`/`<only linux>`/`<only windows>` shortcut hint, a thin divider, and a footer with **Back** and **Greet** (the default button) together and **Close** apart.
 - `App.css`: what is shared: the window size of the first screen, 85x24 push buttons and an `@media (min-width: 480px)` rule; no colors, so dark mode works. Each screen keeps its own numbers (margins, gaps) in its own CSS file, with class names that differ because CSS is global.
 - `icon.svg`: the app icon (forge turns it into `AppIcon.icns`).
 
@@ -20,7 +20,7 @@ export function greet() { message.set(__('Hello, world!')); }
 
 Choosing a language and pressing OK shows the second screen: the window changes size (it is not resizable). Back returns to the language dialog.
 
-The same app written by hand is in [`native/macos`](native/macos) (Swift + AppKit) and [`native/linux`](native/linux) (C++ + GTK 4) so you can compare the code, the size and what forge adds.
+The same app written by hand is in [`native/macos`](native/macos) (Swift + AppKit), [`native/linux`](native/linux) (C++ + GTK 4) and [`native/windows`](native/windows) (C++ + Win32) so you can compare the code, the size and what forge adds.
 
 ## Try it
 With a forge checkout next to this repository (`../forge`, or set `FORGE_HOME`):
@@ -35,7 +35,16 @@ open build/out/hello-forge.app                       # the window
 
 On Linux add `--target linux` to `forge build` and run `build/out/hello-forge`.
 
-The macOS binary is about 131 KB (131,224 bytes in CI) and the Linux one 96,968 bytes on x86_64 and 92,608 bytes on arm64 (CI), all with the language support. 0.4.0 turns the app into two screens (a language dialog, then the greeting) with default and cancel buttons, which cost only 368 bytes on macOS, 96 on Linux x86_64 and 64 on arm64 over 0.3.0 (the generated code has no navigation unless the app uses it). Add `-DFORGE_UNIVERSAL=ON` to the configure step for an arm64 + x86_64 macOS build.
+On Windows (Visual Studio Build Tools with "Desktop development with C++", CMake and Node 24), in PowerShell:
+
+```powershell
+..\forge\bin\forge.cmd build --target windows --out build\src
+cmake -S build\src -B build\out; cmake --build build\out --config Release
+build\out\hello-forge.exe --greet | Out-Host   # Hello, world!
+build\out\hello-forge.exe                      # the window
+```
+
+The macOS binary is about 131 KB (131,224 bytes in CI) and the Linux one 96,968 bytes on x86_64 and 92,608 bytes on arm64 (CI), all with the language support. 0.4.0 turns the app into two screens (a language dialog, then the greeting) with default and cancel buttons, which cost only 368 bytes on macOS, 96 on Linux x86_64 and 64 on arm64 over 0.3.0 (the generated code has no navigation unless the app uses it). The Windows program is 325,632 bytes on x86_64, C runtime included, so it needs nothing else installed. Add `-DFORGE_UNIVERSAL=ON` to the configure step for an arm64 + x86_64 macOS build.
 `.forge-ref` pins the forge commit that CI and releases use.
 
 ## Install on Linux
@@ -55,11 +64,26 @@ Requirements:
 - The packages are built on ubuntu-24.04, so they need glibc >= 2.39 (Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer).
 - For the language download: libsoup 3 (`libsoup-3.0-0`) and glib-networking (TLS for https). Without them the app still works, in English.
 
+## Install on Windows
+Each release has files for x86_64 and arm64 (`<arch>` is `x86_64` or `arm64`); most PCs are x86_64. Windows 10 or newer.
+
+| File | Pick it when |
+|---|---|
+| `hello-forge-<version>-windows-<arch>.exe` | you want to install it for yourself; no administrator needed |
+| `hello-forge-<version>-windows-<arch>.msi` | an administrator installs it for everyone on the PC |
+| `hello-forge-<version>-windows-<arch>.zip` | you want to run it without installing: extract it and open `hello-forge.exe` |
+
+The files are not signed yet, so Windows shows a SmartScreen warning ("Windows protected your PC") for a downloaded file: choose **More info**, then **Run anyway**.
+Remove the app in Settings > Apps > Installed apps.
+
+It is one program for the window and the command line. A terminal does not wait for a window program, so pipe it to see the text in order: `hello-forge.exe --greet | Out-Host`.
+
 ## Where the app keeps its settings
 | | Settings (language, download on/off) | Downloaded language packs |
 |---|---|---|
 | Linux | `~/.config/local.forge.hello_forge/settings.ini` | `~/.cache/local.forge.hello_forge/lang` |
 | macOS | `~/Library/Preferences/local.forge.hello-forge.plist` | `~/Library/Application Support/local.forge.hello-forge/lang` |
+| Windows | `HKEY_CURRENT_USER\Software\local.forge.hello-forge` (registry) | `%LOCALAPPDATA%\local.forge.hello-forge\lang` |
 
 Delete them to start from English again. On Linux `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` move the two folders.
 
@@ -81,6 +105,7 @@ The variant files have `-pt-BR` before the extension, and the app is the same ap
 ```text
 hello-forge-<version>-darwin-arm64-pt-BR.dmg   hello-forge-<version>-darwin-arm64-pt-BR.zip
 hello-forge-<version>-linux-<arch>-pt-BR.deb   .rpm   .snap   .AppImage   .tar.gz
+hello-forge-<version>-windows-<arch>-pt-BR.exe   .msi   .zip
 ```
 
 ```sh
@@ -88,7 +113,7 @@ hello-forge --greet                  # Olá, mundo!   (pt-BR variant; the defaul
 hello-forge --locale en --greet      # Hello, world!
 ```
 
-`latest.json` lists the default files under `platforms` and `packages` exactly as before, and the variant files under a new `variants` key: `variants["pt-BR"]["darwin-arm64"].dmg`, `variants["pt-BR"]["linux-x86_64"].deb`, and so on (`dmg`, `zip`, `deb`, `rpm`, `snap`, `appimage`, `tar.gz`). The release workflow builds 3 platforms x {default, pt-BR}; artifacts are named `dist-<platform>` and `dist-macos-pt-BR`-style (`dist-<platform>-pt-BR`). Because every pack is inside the variant, it has no HTTP client at all (no libsoup on Linux, no `NSURLSession` on macOS): in the 0.4.0-rc.3 dry run the binary is 128,368 bytes against 149,088 on macOS (14% less), 76,488 against 113,352 on Linux x86_64 (33% less) and 76,216 against 109,016 on arm64 (30% less).
+`latest.json` lists the default files under `platforms` and `packages` exactly as before, and the variant files under a new `variants` key: `variants["pt-BR"]["darwin-arm64"].dmg`, `variants["pt-BR"]["linux-x86_64"].deb`, and so on (`dmg`, `zip`, `deb`, `rpm`, `snap`, `appimage`, `tar.gz`, `msi`, `exe`). The release workflow builds 5 platforms x {default, pt-BR}; artifacts are named `dist-<platform>` and `dist-macos-pt-BR`-style (`dist-<platform>-pt-BR`). Because every pack is inside the variant, it has no HTTP client at all (no libsoup on Linux, no `NSURLSession` on macOS, no WinHTTP on Windows): in the 0.4.0-rc.3 dry run the binary is 128,368 bytes against 149,088 on macOS (14% less), 76,488 against 113,352 on Linux x86_64 (33% less) and 76,216 against 109,016 on arm64 (30% less).
 
 To build one yourself: `forge build --out build/src --bundle-locale pt-BR` and `cmake -S build/src -B build/out -DFORGE_VARIANT=pt-BR`.
 
@@ -111,7 +136,7 @@ The release workflow uses them automatically through `forge/scripts/macos-sign.s
 It needs a paid Apple Developer account. The app and the `.dmg` are signed with the hardened runtime, submitted to `notarytool` and stapled.
 
 ## Tests
-`npm test` runs the acceptance test (needs cmake, a forge checkout, and macOS or Linux with GTK 4 and libsoup 3), checks the native versions and the READMEs, and lints the workflows. The native Linux build test runs only on Linux with g++ and `libgtk-4-dev`; elsewhere it is skipped.
+`npm test` runs the acceptance test (needs cmake, a forge checkout, and macOS, Windows with the Visual Studio C++ tools, or Linux with GTK 4 and libsoup 3), checks the native versions and the READMEs, and lints the workflows. The native Linux build test runs only on Linux with g++ and `libgtk-4-dev`; elsewhere it is skipped.
 
 ## License
 MIT

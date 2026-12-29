@@ -5,9 +5,10 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const project = new URL('../', import.meta.url).pathname;
-const forgeHome = process.env.FORGE_HOME ?? new URL('../../forge', import.meta.url).pathname;
+const project = fileURLToPath(new URL('../', import.meta.url));
+const forgeHome = process.env.FORGE_HOME ?? fileURLToPath(new URL('../../forge', import.meta.url));
 const version: string = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')).version;
 let out = '';
 
@@ -15,7 +16,7 @@ let out = '';
 describe('given the hello-forge sources generated for Linux', () => {
   before(() => {
     out = mkdtempSync(join(tmpdir(), 'hello-forge-linux-'));
-    const result = spawnSync(join(forgeHome, 'bin/forge'), ['build', '--target', 'linux', '--strict-i18n', '--project', project, '--out', out], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', join(forgeHome, 'src/cli/forge.ts'), 'build', '--target', 'linux', '--strict-i18n', '--project', project, '--out', out], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
   });
   after(() => rmSync(out, { recursive: true, force: true }));
@@ -27,7 +28,7 @@ describe('given the hello-forge sources generated for Linux', () => {
 
   it('when CMakeLists.txt is read, then the target, the package and the file names are hello-forge', () => {
     const cmake = readFileSync(join(out, 'CMakeLists.txt'), 'utf8');
-    assert.match(cmake, /project\(hello-forge VERSION 0\.4\.0 LANGUAGES CXX\)/);
+    assert.ok(cmake.includes(`project(hello-forge VERSION ${version.replace(/-.*/, '')} LANGUAGES CXX)`));
     assert.ok(cmake.includes(`CPACK_PACKAGE_FILE_NAME "hello-forge-${version}-linux-\${FORGE_ARCH}\${FORGE_VARIANT_SUFFIX}"`));
     assert.ok(cmake.includes(version));
   });
@@ -43,19 +44,20 @@ describe('given the hello-forge sources generated for Linux', () => {
   });
 });
 
-// UI v2: <only macos>/<only linux> hint, the language-download progress bar and the @media rule.
+// UI v2: <only macos>/<only linux>/<only windows> hint, the language-download progress bar and the @media rule.
 describe('given the hello-forge UI built for each target', () => {
   const generate = (target: string) => {
     const dir = mkdtempSync(join(tmpdir(), `hello-forge-${target}-`));
-    const result = spawnSync(join(forgeHome, 'bin/forge'), ['build', '--target', target, '--strict-i18n', '--project', project, '--out', dir], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', join(forgeHome, 'src/cli/forge.ts'), 'build', '--target', target, '--strict-i18n', '--project', project, '--out', dir], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     return dir;
   };
   const sourcesOf = (dir: string, files: string[]) => files.map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
   let linux = '';
   let macos = '';
-  before(() => { linux = generate('linux'); macos = generate('macos'); });
-  after(() => { rmSync(linux, { recursive: true, force: true }); rmSync(macos, { recursive: true, force: true }); });
+  let windows = '';
+  before(() => { linux = generate('linux'); macos = generate('macos'); windows = generate('windows'); });
+  after(() => { for (const dir of [linux, macos, windows]) rmSync(dir, { recursive: true, force: true }); });
 
   it('when the Linux sources are read, then they show the Ctrl+Q hint and the language-download progress bar, not the Cmd+Q hint', () => {
     const text = sourcesOf(linux, ['ui_linux.cpp', 'messages.cpp']);
@@ -72,11 +74,20 @@ describe('given the hello-forge UI built for each target', () => {
     assert.match(text, /NSProgressIndicator/);
   });
 
-  it('when the pt-BR pack is read for both targets, then the bytes (so the sha256) are identical and it translates both hints', () => {
+  it('when the Windows sources are read, then they show the Alt+F4 hint and the progress bar, not the hints of the others', () => {
+    const text = sourcesOf(windows, ['ui_windows.cpp', 'messages.cpp']);
+    assert.ok(text.includes('Quit with Alt+F4'));
+    assert.ok(!text.includes('Quit with Ctrl+Q') && !text.includes('Quit with Cmd+Q'));
+    assert.match(text, /add_download_bar/);
+  });
+
+  it('when the pt-BR pack is read for every target, then the bytes (so the sha256) are identical and it translates every hint', () => {
     const file = `hello-forge-${version}-pt-BR.lang`;
     const a = readFileSync(join(linux, 'lang', file));
     const b = readFileSync(join(macos, 'lang', file));
     assert.equal(createHash('sha256').update(a).digest('hex'), createHash('sha256').update(b).digest('hex'));
+    assert.deepEqual(readFileSync(join(windows, 'lang', file)), a);
+    assert.match(a.toString('utf8'), /Quit with Alt\+F4\tSaia com Alt\+F4/);
     assert.match(a.toString('utf8'), /Quit with Cmd\+Q\tSaia com Cmd\+Q/);
     assert.match(a.toString('utf8'), /Quit with Ctrl\+Q\tSaia com Ctrl\+Q/);
   });
@@ -87,7 +98,7 @@ describe('given the hello-forge pt-BR variant generated for Linux', () => {
   let variant = '';
   before(() => {
     variant = mkdtempSync(join(tmpdir(), 'hello-forge-variant-'));
-    const result = spawnSync(join(forgeHome, 'bin/forge'), ['build', '--target', 'linux', '--strict-i18n', '--bundle-locale', 'pt-BR', '--project', project, '--out', variant], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', join(forgeHome, 'src/cli/forge.ts'), 'build', '--target', 'linux', '--strict-i18n', '--bundle-locale', 'pt-BR', '--project', project, '--out', variant], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
   });
   after(() => rmSync(variant, { recursive: true, force: true }));

@@ -74,6 +74,22 @@ jobs:
             target: linux
             artifact: dist-linux-arm64-pt-BR
             locale: 'pt-BR'
+          - os: windows-2025
+            target: windows
+            artifact: dist-windows-x86_64
+            locale: ''
+          - os: windows-2025
+            target: windows
+            artifact: dist-windows-x86_64-pt-BR
+            locale: 'pt-BR'
+          - os: windows-11-arm
+            target: windows
+            artifact: dist-windows-arm64
+            locale: ''
+          - os: windows-11-arm
+            target: windows
+            artifact: dist-windows-arm64-pt-BR
+            locale: 'pt-BR'
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +112,7 @@ jobs:
         env:
           FORGE_HOME: ${{ github.workspace }}/forge
       # Build, sign (optional), package and upload the dist artifact. Without signing inputs the app is signed ad-hoc.
-      - uses: camaleaun/forge-action@v1.3.1
+      - uses: camaleaun/forge-action@34c7f2455e1fc1aa0baa4a7c5193e4b0d6cd16da
         with:
           target: ${{ matrix.target }}
           artifact-name: ${{ matrix.artifact }}
@@ -149,7 +165,7 @@ jobs:
           SNAP_REQUIRED: ${{ env.SNAP_REQUIRED }}
         run: |
           forge/bin/forge manifest --dir dist --tag "v${VERSION}" --repo "$GITHUB_REPOSITORY" > latest.json
-          for platform in darwin-arm64 linux-x86_64 linux-arm64; do
+          for platform in darwin-arm64 linux-x86_64 linux-arm64 windows-x86_64 windows-arm64; do
             grep -q "\"$platform\"" latest.json || { echo "latest.json has no $platform" >&2; exit 1; }
           done
           cat latest.json
@@ -157,7 +173,10 @@ jobs:
           linux="deb,rpm,snap,appimage,tar.gz"
           if [ "$SNAP_REQUIRED" = "false" ]; then linux="deb,rpm,appimage,tar.gz"; fi
           node scripts/check-manifest.mjs latest.json dist --variant pt-BR \
-            --expect "darwin-arm64:dmg,zip;linux-x86_64:${linux};linux-arm64:${linux}"
+            --expect "darwin-arm64:dmg,zip;linux-x86_64:${linux};linux-arm64:${linux};windows-x86_64:zip,msi,exe;windows-arm64:zip,msi,exe"
+          for arch in x86_64 arm64; do
+            for kind in zip msi exe; do test -f "dist/hello-forge-${VERSION}-windows-${arch}.${kind}"; done
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: manifest
@@ -233,17 +252,67 @@ jobs:
             if ldd "$(command -v hello-forge)" | grep -q soup; then echo "the variant links libsoup" >&2; exit 1; fi
           '
 
+  # The same on Windows: the installers for the current user (.exe) and for the machine (.msi).
+  packages-windows:
+    needs: [check, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, arch: x86_64 }
+          - { os: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-windows-${{ matrix.arch }}
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-windows-${{ matrix.arch }}-pt-BR
+          path: dist-pt-BR
+      - name: Install, run and remove both installers of both sets
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          FORGE_I18N_BASE_URL: http://127.0.0.1:9/
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          function Invoke-Setup($file, $arguments) {
+            $process = Start-Process -Wait -PassThru $file $arguments
+            if ($process.ExitCode -ne 0) { throw "$file $arguments returned $($process.ExitCode)" }
+          }
+          function Test-App($path, $expected) {
+            $version = (& $path --version | Out-String).Trim()
+            $greeting = (& $path --greet | Out-String).Trim()
+            "${path}: $version, $greeting"
+            if ($version -ne $env:VERSION -or $greeting -ne $expected) { throw 'wrong output' }
+          }
+          $user = "$env:LOCALAPPDATA/Programs/hello-forge"
+          $machine = "$env:ProgramFiles/hello-forge"
+          foreach ($set in @(@('dist', 'Hello, world!'), @('dist-pt-BR', 'Olá, mundo!'))) {
+            Invoke-Setup (Get-Item "$($set[0])/*.exe").FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+            Test-App "$user/hello-forge.exe" $set[1]
+            Invoke-Setup "$user/unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+            $msi = (Get-Item "$($set[0])/*.msi").FullName
+            Invoke-Setup msiexec.exe @('/i', $msi, '/qn', '/norestart')
+            Test-App "$machine/hello-forge.exe" $set[1]
+            Invoke-Setup msiexec.exe @('/x', $msi, '/qn', '/norestart')
+          }
+          Start-Sleep 3
+          if ((Test-Path "$user/hello-forge.exe") -or (Test-Path $machine)) { throw 'something stayed behind' }
+
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [check, manifest, packages]
+    needs: [check, manifest, packages, packages-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       # The release command needs a repository to run in.
       - uses: actions/checkout@v4
-      # TEMPORARY @trunk, like the build action above.
-      - uses: camaleaun/forge-action/publish@v1.3.1
+      # The same commit as the build action above.
+      - uses: camaleaun/forge-action/publish@34c7f2455e1fc1aa0baa4a7c5193e4b0d6cd16da
         with:
           forge-ref: ${{ needs.check.outputs.forge-ref }}
           pattern: dist-*

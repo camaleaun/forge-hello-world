@@ -108,3 +108,29 @@ jobs:
           name: screens-linux-${{ matrix.os }}
           path: ${{ github.workspace }}/shots/*.png
           if-no-files-found: warn
+
+  # Real Windows runners (x64 and arm64): the tests, which build and run the app made by forge and the hand-written one.
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the pinned forge ref
+        id: ref
+        shell: bash
+        run: echo "ref=$(cat .forge-ref)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: camaleaun/forge
+          ref: ${{ steps.ref.outputs.ref }}
+          path: forge
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test
+        run: npm test
+        env:
+          FORGE_HOME: ${{ github.workspace }}/forge
