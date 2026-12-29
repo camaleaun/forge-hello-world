@@ -69,12 +69,11 @@ Each release has files for x86_64 and arm64 (`<arch>` is `x86_64` or `arm64`); m
 
 | File | Pick it when |
 |---|---|
-| `hello-forge-<version>-windows-<arch>.exe` | you want to install it for yourself; no administrator needed |
+| `hello-forge-<version>-windows-<arch>.exe` | for yourself, no administrator needed: open it and choose **Install**, or **Just open** to run it without installing |
 | `hello-forge-<version>-windows-<arch>.msi` | an administrator installs it for everyone on the PC |
-| `hello-forge-<version>-windows-<arch>.zip` | you want to run it without installing: extract it and open `hello-forge.exe` |
 
 The files are not signed yet, so Windows shows a SmartScreen warning ("Windows protected your PC") for a downloaded file: choose **More info**, then **Run anyway**.
-Remove the app in Settings > Apps > Installed apps.
+To update, open the file of the newer version. Remove the app in Settings > Apps > Installed apps.
 
 It is one program for the window and the command line. A terminal does not wait for a window program, so pipe it to see the text in order: `hello-forge.exe --greet | Out-Host`.
 
@@ -105,7 +104,7 @@ The variant files have `-pt-BR` before the extension, and the app is the same ap
 ```text
 hello-forge-<version>-darwin-arm64-pt-BR.dmg   hello-forge-<version>-darwin-arm64-pt-BR.zip
 hello-forge-<version>-linux-<arch>-pt-BR.deb   .rpm   .snap   .AppImage   .tar.gz
-hello-forge-<version>-windows-<arch>-pt-BR.exe   .msi   .zip
+hello-forge-<version>-windows-<arch>-pt-BR.exe   .msi
 ```
 
 ```sh

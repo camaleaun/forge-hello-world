@@ -105,7 +105,7 @@ describe('given the repository README', () => {
   it('when the Windows section is read, then it says which file to pick, about the warning, and where the settings are', () => {
     const text = readme();
     assert.match(text, /## Install on Windows/);
-    for (const word of ['hello-forge-<version>-windows-<arch>.exe', 'hello-forge-<version>-windows-<arch>.msi', 'hello-forge-<version>-windows-<arch>.zip', 'SmartScreen', '--target windows',
+    for (const word of ['hello-forge-<version>-windows-<arch>.exe', 'hello-forge-<version>-windows-<arch>.msi', 'Just open', 'SmartScreen', '--target windows',
       'HKEY_CURRENT_USER\\Software\\local.forge.hello-forge', '%LOCALAPPDATA%\\local.forge.hello-forge\\lang', 'hello-forge-<version>-windows-<arch>-pt-BR.exe']) assert.ok(text.includes(word), word);
   });
 
