@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [trunk]
+    branches: [trunk, windows]
   pull_request:
 
 permissions:
@@ -109,7 +109,7 @@ jobs:
           path: ${{ github.workspace }}/shots/*.png
           if-no-files-found: warn
 
-  # Real Windows runners (x64 and arm64): the tests, which build and run the hand-written app. forge does not build Windows apps yet.
+  # Real Windows runners (x64 and arm64): the tests, which build and run the app made by forge and the hand-written one.
   windows:
     strategy:
       fail-fast: false

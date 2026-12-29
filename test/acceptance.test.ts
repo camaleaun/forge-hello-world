@@ -12,10 +12,13 @@ const forgeHome = process.env.FORGE_HOME ?? fileURLToPath(new URL('../../forge',
 const isLinux = process.platform === 'linux';
 const hasCmake = spawnSync('cmake', ['--version']).status === 0;
 const hasGtk = isLinux && spawnSync('pkg-config', ['--exists', 'gtk4', 'libsoup-3.0']).status === 0;
-const canBuild = hasCmake && (process.platform === 'darwin' || hasGtk);
-const target = isLinux ? 'linux' : 'macos';
-// The Linux binary links GTK 4 and libsoup dynamically; the macOS one links AppKit.
-const MAX_BINARY_BYTES = (isLinux ? 600 : 300) * 1024;
+const isWindows = process.platform === 'win32';
+// vswhere ships with every Visual Studio since 2017 and always lives here.
+const hasMsvc = isWindows && existsSync(join(process.env['ProgramFiles(x86)'] ?? '', 'Microsoft Visual Studio/Installer/vswhere.exe'));
+const canBuild = hasCmake && (process.platform === 'darwin' || hasGtk || hasMsvc);
+const target = isWindows ? 'windows' : isLinux ? 'linux' : 'macos';
+// The Linux binary links GTK 4 and libsoup dynamically; the macOS one links AppKit; the Windows one carries the C runtime.
+const MAX_BINARY_BYTES = (isWindows ? 400 : isLinux ? 600 : 300) * 1024;
 const version: string = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')).version;
 let work = '';
 let binary = '';
@@ -38,17 +41,17 @@ function runIn(language: string, ...args: string[]) {
   return spawnSync(binary, args, { encoding: 'utf8', env: { ...process.env, FORGE_LOCALE: language, FORGE_I18N_CACHE_DIR: cache } });
 }
 
-describe('given the hello-world sources and a forge checkout', { skip: !canBuild && 'needs cmake and either macOS or Linux with GTK 4 and libsoup 3 (libgtk-4-dev libsoup-3.0-dev)' }, () => {
+describe('given the hello-world sources and a forge checkout', { skip: !canBuild && 'needs cmake and macOS, Windows with the Visual Studio C++ tools, or Linux with GTK 4 and libsoup 3 (libgtk-4-dev libsoup-3.0-dev)' }, () => {
   before(() => {
     assert.ok(existsSync(join(forgeHome, 'bin/forge')), `forge not found at ${forgeHome} (set FORGE_HOME)`);
     work = mkdtempSync(join(tmpdir(), 'forge-hello-'));
     const generated = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', join(forgeHome, 'src/cli/forge.ts'), 'build', '--target', target, '--project', project, '--out', join(work, 'src')], { encoding: 'utf8' });
     assert.equal(generated.status, 0, generated.stderr);
-    const configure = spawnSync('cmake', ['-S', join(work, 'src'), '-B', join(work, 'build'), '-G', 'Unix Makefiles'], { encoding: 'utf8' });
+    const configure = spawnSync('cmake', ['-S', join(work, 'src'), '-B', join(work, 'build'), ...(isWindows ? [] : ['-G', 'Unix Makefiles'])], { encoding: 'utf8' });
     assert.equal(configure.status, 0, configure.stdout + configure.stderr);
-    const build = spawnSync('cmake', ['--build', join(work, 'build')], { encoding: 'utf8' });
+    const build = spawnSync('cmake', ['--build', join(work, 'build'), '--config', 'Release'], { encoding: 'utf8' });
     assert.equal(build.status, 0, build.stdout + build.stderr);
-    binary = isLinux ? join(work, 'build/hello-forge') : join(work, 'build/hello-forge.app/Contents/MacOS/hello-forge');
+    binary = isWindows ? join(work, 'build/hello-forge.exe') : isLinux ? join(work, 'build/hello-forge') : join(work, 'build/hello-forge.app/Contents/MacOS/hello-forge');
   });
   after(() => rmSync(work, { recursive: true, force: true }));
 
@@ -78,7 +81,7 @@ describe('given the hello-world sources and a forge checkout', { skip: !canBuild
     assert.deepEqual(readdirSync(join(work, 'src/lang')), [`hello-forge-${version}-pt-BR.lang`]);
   });
 
-  it('when the binary size is measured, then it is under 300 KB', () => {
+  it('when the binary size is measured, then it is under the limit of its system', () => {
     const size = statSync(binary).size;
     console.log(`# hello-forge binary size: ${size} bytes`);
     assert.ok(size < MAX_BINARY_BYTES, `${size} bytes`);

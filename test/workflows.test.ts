@@ -27,10 +27,12 @@ describe('given the repository workflows', () => {
     return match[0];
   };
 
-  it('when release.yml builds, then it uses the reusable forge-action pinned to v1.3.1 (locale and snap-required inputs), not the moving v1 and not trunk', () => {
+  it('when release.yml builds, then it uses the reusable forge-action pinned to one commit or exact version (with target windows), not the moving v1 and not trunk', () => {
     const text = release();
-    assert.match(text, /uses: camaleaun\/forge-action@v1\.3\.1\b/);
-    assert.match(text, /uses: camaleaun\/forge-action\/publish@v1\.3\.1\b/);
+    const pins = [...text.matchAll(/uses: camaleaun\/forge-action(?:\/publish)?@(\S+)/g)].map((match) => match[1]);
+    assert.equal(pins.length, 2);
+    assert.match(pins[0], /^([0-9a-f]{40}|v\d+\.\d+\.\d+)$/);
+    assert.equal(pins[1], pins[0], 'build and publish come from the same version');
     assert.ok(!/forge-action(\/publish)?@v1\s*$/m.test(text), 'never the moving v1');
     assert.ok(!/forge-action(\/publish)?@trunk/.test(text), 'never trunk');
   });
@@ -44,21 +46,23 @@ describe('given the repository workflows', () => {
     assert.match(manifest, /\[ "\$SNAP_REQUIRED" = "false" \]/);
   });
 
-  it('when release.yml builds, then the matrix is 3 platforms x {default, pt-BR} with distinct artifact names dist-<platform>[-pt-BR]', () => {
+  it('when release.yml builds, then the matrix is 5 platforms x {default, pt-BR} with distinct artifact names dist-<platform>[-pt-BR]', () => {
     const build = job('build');
     let combos = 0;
     for (const [os, target, artifact] of [
       ['macos-latest', 'macos', 'dist-macos'],
       ['ubuntu-24.04', 'linux', 'dist-linux-x86_64'],
       ['ubuntu-24.04-arm', 'linux', 'dist-linux-arm64'],
+      ['windows-2025', 'windows', 'dist-windows-x86_64'],
+      ['windows-11-arm', 'windows', 'dist-windows-arm64'],
     ]) {
       for (const [suffix, locale] of [['', ''], ['-pt-BR', 'pt-BR']]) {
         assert.match(build, new RegExp(`os: ${os}\\n\\s+target: ${target}\\n\\s+artifact: ${artifact}${suffix}\\n\\s+locale: '${locale}'`), `${os} ${artifact}${suffix}`);
         combos++;
       }
     }
-    assert.equal(combos, 6);
-    assert.equal((build.match(/^\s+- os: /gm) ?? []).length, 6, 'exactly six build jobs');
+    assert.equal(combos, 10);
+    assert.equal((build.match(/^\s+- os: /gm) ?? []).length, 10, 'exactly ten build jobs');
     assert.match(build, /runs-on: \$\{\{ matrix\.os \}\}/);
     assert.match(build, /target: \$\{\{ matrix\.target \}\}/);
     assert.match(build, /artifact-name: \$\{\{ matrix\.artifact \}\}/);
@@ -78,7 +82,7 @@ describe('given the repository workflows', () => {
 
   it('when release.yml builds, then the tests run before the action, with a forge checkout and the GTK packages on Linux', () => {
     const build = job('build');
-    assert.ok(build.indexOf('npm test') > 0 && build.indexOf('npm test') < build.indexOf('camaleaun/forge-action@v1.3.1'));
+    assert.ok(build.indexOf('npm test') > 0 && build.indexOf('npm test') < build.indexOf('camaleaun/forge-action@'));
     assert.match(build, /FORGE_HOME: \$\{\{ github\.workspace \}\}\/forge/);
     assert.match(build, /name: Test\n\s+if: matrix\.locale == ''\n\s+run: npm test/, 'the tests run once per platform, on the default build');
     assert.match(build, /if: matrix\.target == 'linux'[\s\S]*apt-get install[^\n]*libgtk-4-dev[^\n]*libsoup-3\.0-dev[^\n]*glib-networking/);
@@ -121,6 +125,15 @@ describe('given the repository workflows', () => {
     assert.ok(packages.match(/"\$\(hello-forge --greet\)" = "Hello, world!"/g)?.length === 2, 'the default package still prints English');
   });
 
+  it('when the packages-windows job is read, then on x64 and arm64 it installs and removes the .exe and the .msi of both sets without questions and runs the installed app', () => {
+    const packages = job('packages-windows');
+    assert.match(packages, /needs: \[check, build\]/);
+    assert.match(packages, /windows-2025, arch: x86_64/);
+    assert.match(packages, /windows-11-arm, arch: arm64/);
+    assert.match(packages, /name: dist-windows-\$\{\{ matrix\.arch \}\}-pt-BR\n\s+path: dist-pt-BR/);
+    for (const word of ['/VERYSILENT', "'/i'", "'/x'", 'unins000.exe', '--version', '--greet', "'Olá, mundo!'", "'Hello, world!'", 'FORGE_I18N_BASE_URL: http://127.0.0.1:9/']) assert.ok(packages.includes(word), word);
+  });
+
   it('when the manifest job is read, then it validates variants with scripts/check-manifest.mjs against the merged files', () => {
     const manifest = job('manifest');
     assert.match(manifest, /node scripts\/check-manifest\.mjs latest\.json dist/);
@@ -153,7 +166,7 @@ describe('given the repository workflows', () => {
     assert.match(manifest, /pattern: dist-\*/);
     assert.match(manifest, /forge\/bin\/forge manifest --dir dist --tag/);
     assert.match(manifest, /sha256sum/, 'the .lang packs of the three builds must be byte-identical');
-    for (const key of ['darwin-arm64', 'linux-x86_64', 'linux-arm64']) assert.ok(manifest.includes(key), key);
+    for (const key of ['darwin-arm64', 'linux-x86_64', 'linux-arm64', 'windows-x86_64:zip,msi,exe', 'windows-arm64:zip,msi,exe']) assert.ok(manifest.includes(key), key);
   });
 
   it('when release.yml publishes, then there is one publish job, only on v* tags, with a checkout and the dist-* artifacts', () => {
@@ -161,7 +174,7 @@ describe('given the repository workflows', () => {
     const publish = job('publish');
     assert.equal((text.match(/forge-action\/publish@/g) ?? []).length, 1);
     assert.match(publish, /if: startsWith\(github\.ref, 'refs\/tags\/v'\)/);
-    assert.match(publish, /needs: \[check, manifest, packages\]/);
+    assert.match(publish, /needs: \[check, manifest, packages, packages-windows\]/);
     assert.match(publish, /contents: write/);
     assert.ok(publish.indexOf('actions/checkout@v4') < publish.indexOf('forge-action/publish@'), 'gh release create needs a repository');
     assert.match(publish, /pattern: dist-\*/);

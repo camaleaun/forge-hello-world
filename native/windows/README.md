@@ -20,8 +20,8 @@ The script builds for the machine it runs on: x64, or arm64 with the ARM64 C++ t
 
 | | forge version | hand-written C++ |
 |---|---|---|
-| What you write | `../../App.tsx` (19 lines) + `../../App.css` (7 lines) + `../../screens/Language.tsx` (23 lines) + `../../screens/Language.css` (11 lines) + `../../screens/Hello.tsx` (27 lines) + `../../screens/Hello.css` (14 lines) + `../../languages/pt-BR.lang` (12 lines) | `main.cpp` (141 lines) + `app.manifest` (22 lines) + `build.ps1` (33 lines) |
-| Binary size (x64) | not available yet: forge does not build Windows apps | 154,624 bytes (measured on a Windows 11 PC, C runtime included) |
+| What you write | `../../App.tsx` (19 lines) + `../../App.css` (7 lines) + `../../screens/Language.tsx` (23 lines) + `../../screens/Language.css` (11 lines) + `../../screens/Hello.tsx` (28 lines) + `../../screens/Hello.css` (14 lines) + `../../languages/pt-BR.lang` (13 lines) | `main.cpp` (141 lines) + `app.manifest` (22 lines) + `build.ps1` (33 lines) |
+| Binary size (x64) | 325,632 bytes, with the second screen, the languages and their download | 154,624 bytes (measured on a Windows 11 PC, C runtime included) |
 | Same source also runs | on macOS, on Linux and in the browser preview (`forge start`) | Windows only |
 | Languages | a dropdown, the choice is remembered, language packs are downloaded | English only |
 

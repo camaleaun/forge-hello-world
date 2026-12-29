@@ -102,6 +102,13 @@ describe('given the repository README', () => {
     assert.ok(text.includes('~/Library/Application Support/local.forge.hello-forge/lang'));
   });
 
+  it('when the Windows section is read, then it says which file to pick, about the warning, and where the settings are', () => {
+    const text = readme();
+    assert.match(text, /## Install on Windows/);
+    for (const word of ['hello-forge-<version>-windows-<arch>.exe', 'hello-forge-<version>-windows-<arch>.msi', 'hello-forge-<version>-windows-<arch>.zip', 'SmartScreen', '--target windows',
+      'HKEY_CURRENT_USER\\Software\\local.forge.hello-forge', '%LOCALAPPDATA%\\local.forge.hello-forge\\lang', 'hello-forge-<version>-windows-<arch>-pt-BR.exe']) assert.ok(text.includes(word), word);
+  });
+
   it('when the sizes are read, then the stale 73 KB is gone and the CI numbers are there', () => {
     const text = readme();
     assert.ok(!/73 KB/.test(text), 'stale size');

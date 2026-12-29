@@ -73,5 +73,6 @@ describe('given the Windows job of ci.yml', () => {
     assert.match(windows(), /os: \[windows-2025, windows-11-arm\]/);
     assert.match(windows(), /cat \.forge-ref/);
     assert.match(windows(), /run: npm test/);
+    assert.ok(!/does not build Windows apps/.test(windows()), 'it does now');
   });
 });
