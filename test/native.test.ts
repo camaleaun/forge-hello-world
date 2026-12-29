@@ -4,8 +4,9 @@ import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const buildScript = new URL('../native/macos/build.sh', import.meta.url).pathname;
+const buildScript = fileURLToPath(new URL('../native/macos/build.sh', import.meta.url));
 const canBuild = process.platform === 'darwin' && spawnSync('swiftc', ['--version']).status === 0;
 let out = '';
 let binary = '';

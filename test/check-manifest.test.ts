@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -15,7 +15,7 @@ function withFixture(change: (manifest: any, dir: string) => void, run: (json: s
   const root = mkdtempSync(join(tmpdir(), 'check-manifest-'));
   const dir = join(root, 'dist');
   try {
-    spawnSync('mkdir', [dir]);
+    mkdirSync(dir);
     const files: Record<string, string> = { 'app-1.0.0-darwin-arm64.zip': 'a', 'app-1.0.0-linux-x86_64.deb': 'b', 'app-1.0.0-darwin-arm64-pt-BR.zip': 'c', 'app-1.0.0-darwin-arm64-pt-BR.dmg': 'd', 'app-1.0.0-pt-BR.lang': 'e' };
     for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
     const manifest = {

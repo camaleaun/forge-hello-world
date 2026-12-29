@@ -5,9 +5,10 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const project = new URL('../', import.meta.url).pathname;
-const forgeHome = process.env.FORGE_HOME ?? new URL('../../forge', import.meta.url).pathname;
+const project = fileURLToPath(new URL('../', import.meta.url));
+const forgeHome = process.env.FORGE_HOME ?? fileURLToPath(new URL('../../forge', import.meta.url));
 const version: string = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')).version;
 let out = '';
 
@@ -15,7 +16,7 @@ let out = '';
 describe('given the hello-forge sources generated for Linux', () => {
   before(() => {
     out = mkdtempSync(join(tmpdir(), 'hello-forge-linux-'));
-    const result = spawnSync(join(forgeHome, 'bin/forge'), ['build', '--target', 'linux', '--strict-i18n', '--project', project, '--out', out], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', join(forgeHome, 'src/cli/forge.ts'), 'build', '--target', 'linux', '--strict-i18n', '--project', project, '--out', out], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
   });
   after(() => rmSync(out, { recursive: true, force: true }));
@@ -47,7 +48,7 @@ describe('given the hello-forge sources generated for Linux', () => {
 describe('given the hello-forge UI built for each target', () => {
   const generate = (target: string) => {
     const dir = mkdtempSync(join(tmpdir(), `hello-forge-${target}-`));
-    const result = spawnSync(join(forgeHome, 'bin/forge'), ['build', '--target', target, '--strict-i18n', '--project', project, '--out', dir], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', join(forgeHome, 'src/cli/forge.ts'), 'build', '--target', target, '--strict-i18n', '--project', project, '--out', dir], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     return dir;
   };
@@ -87,7 +88,7 @@ describe('given the hello-forge pt-BR variant generated for Linux', () => {
   let variant = '';
   before(() => {
     variant = mkdtempSync(join(tmpdir(), 'hello-forge-variant-'));
-    const result = spawnSync(join(forgeHome, 'bin/forge'), ['build', '--target', 'linux', '--strict-i18n', '--bundle-locale', 'pt-BR', '--project', project, '--out', variant], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', join(forgeHome, 'src/cli/forge.ts'), 'build', '--target', 'linux', '--strict-i18n', '--bundle-locale', 'pt-BR', '--project', project, '--out', variant], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
   });
   after(() => rmSync(variant, { recursive: true, force: true }));

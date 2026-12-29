@@ -10,14 +10,14 @@ describe('given the versioned window check script', () => {
     assert.ok(existsSync(script), `${script} is missing`);
   });
 
-  it('when run without arguments, then it prints the usage on stderr and exits 2', () => {
+  it('when run without arguments, then it prints the usage on stderr and exits 2', { skip: process.platform === 'win32' && 'a Linux script' }, () => {
     const result = spawnSync('bash', [script], { encoding: 'utf8' });
     assert.equal(result.status, 2);
     assert.match(result.stderr, /Usage: .*linux-window\.sh <binary> <label> \[pack-cache-dir\]/);
     assert.equal(result.stdout, '');
   });
 
-  it('when parsed by bash -n, then it has no syntax errors', () => {
+  it('when parsed by bash -n, then it has no syntax errors', { skip: process.platform === 'win32' && 'a Linux script' }, () => {
     const result = spawnSync('bash', ['-n', script], { encoding: 'utf8' });
     assert.equal(result.stderr, '');
     assert.equal(result.status, 0);

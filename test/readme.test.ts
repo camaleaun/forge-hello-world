@@ -1,9 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file: string) => readFileSync(join(root, file), 'utf8');
 const lines = (path: string) => readFileSync(path, 'utf8').split('\n').length - 1; // what `wc -l` counts
 
@@ -32,12 +33,12 @@ describe('given the comparison tables in the native READMEs', () => {
   }
 
   it('when the Linux table is read, then it cites main.cpp, build.sh, App.tsx, App.css and pt-BR.lang', () => {
-    const names = citedLineCounts('native/linux/README.md').map((c) => c.path.split('/').pop());
+    const names = citedLineCounts('native/linux/README.md').map((c) => basename(c.path));
     for (const file of ['main.cpp', 'build.sh', 'App.tsx', 'App.css', 'pt-BR.lang']) assert.ok(names.includes(file), file);
   });
 
   it('when the macOS table is read, then it cites main.swift, build.sh, App.tsx and App.css', () => {
-    const names = citedLineCounts('native/macos/README.md').map((c) => c.path.split('/').pop());
+    const names = citedLineCounts('native/macos/README.md').map((c) => basename(c.path));
     for (const file of ['main.swift', 'build.sh', 'App.tsx', 'App.css']) assert.ok(names.includes(file), file);
   });
 

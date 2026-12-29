@@ -5,9 +5,10 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const project = new URL('../', import.meta.url).pathname;
-const forgeHome = process.env.FORGE_HOME ?? new URL('../../forge', import.meta.url).pathname;
+const project = fileURLToPath(new URL('../', import.meta.url));
+const forgeHome = process.env.FORGE_HOME ?? fileURLToPath(new URL('../../forge', import.meta.url));
 const isLinux = process.platform === 'linux';
 const hasCmake = spawnSync('cmake', ['--version']).status === 0;
 const hasGtk = isLinux && spawnSync('pkg-config', ['--exists', 'gtk4', 'libsoup-3.0']).status === 0;
@@ -41,7 +42,7 @@ describe('given the hello-world sources and a forge checkout', { skip: !canBuild
   before(() => {
     assert.ok(existsSync(join(forgeHome, 'bin/forge')), `forge not found at ${forgeHome} (set FORGE_HOME)`);
     work = mkdtempSync(join(tmpdir(), 'forge-hello-'));
-    const generated = spawnSync(join(forgeHome, 'bin/forge'), ['build', '--target', target, '--project', project, '--out', join(work, 'src')], { encoding: 'utf8' });
+    const generated = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', join(forgeHome, 'src/cli/forge.ts'), 'build', '--target', target, '--project', project, '--out', join(work, 'src')], { encoding: 'utf8' });
     assert.equal(generated.status, 0, generated.stderr);
     const configure = spawnSync('cmake', ['-S', join(work, 'src'), '-B', join(work, 'build'), '-G', 'Unix Makefiles'], { encoding: 'utf8' });
     assert.equal(configure.status, 0, configure.stdout + configure.stderr);
