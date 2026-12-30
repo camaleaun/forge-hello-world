@@ -9,5 +9,6 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\""
   },
-  "repository": "github:camaleaun/forge-hello-world"
+  "repository": "github:camaleaun/forge-hello-world",
+  "forge": { "i18n": { "menu": true } }
 }
