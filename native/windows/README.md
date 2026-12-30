@@ -14,16 +14,21 @@ native\windows\build\hello-forge.exe                                # the window
 
 ## Dependencies
 Visual Studio Build Tools (or any Visual Studio edition) with "Desktop development with C++". `build.ps1` finds it with `vswhere` and says what to install when it is missing.
-The script builds for the machine it runs on: x64, or arm64 with the ARM64 C++ tools. The program needs nothing at run time: the C runtime is linked in (`/MT`), so there is no Visual C++ Redistributable to install.
+The script builds for the machine it runs on: x64, or arm64 with the ARM64 C++ tools. The program needs nothing at run time: the Visual C++ runtime is linked in and the C runtime is the one that is part of Windows 10 and later (the same choice as forge), so there is no Visual C++ Redistributable to install.
 
 ## Side by side
 
 | | forge version | hand-written C++ |
 |---|---|---|
-| What you write | `../../App.tsx` (19 lines) + `../../App.css` (7 lines) + `../../screens/Language.tsx` (23 lines) + `../../screens/Language.css` (11 lines) + `../../screens/Hello.tsx` (28 lines) + `../../screens/Hello.css` (14 lines) + `../../languages/pt-BR.lang` (13 lines) | `main.cpp` (141 lines) + `app.manifest` (22 lines) + `build.ps1` (33 lines) |
-| Binary size (x64) | 325,632 bytes, with the second screen, the languages and their download | 154,624 bytes (measured on a Windows 11 PC, C runtime included) |
+| What you write | `../../App.tsx` (19 lines) + `../../App.css` (7 lines) + `../../screens/Language.tsx` (23 lines) + `../../screens/Language.css` (11 lines) + `../../screens/Hello.tsx` (28 lines) + `../../screens/Hello.css` (14 lines) + `../../languages/pt-BR.lang` (13 lines) | `main.cpp` (141 lines) + `app.rc` + `app.manifest` (22 lines) + `build.ps1` (33 lines) |
+| Binary size (x64) | 243,200 bytes (release 0.5.0-rc.3) | 34,816 bytes (built on the same CI runner image, `windows-2025`) |
 | Same source also runs | on macOS, on Linux and in the browser preview (`forge start`) | Windows only |
+| Screens | a language screen and the greeting | the greeting only |
 | Languages | a dropdown, the choice is remembered, language packs are downloaded | English only |
+| Install, update, remove | the `.exe` does it itself, with a wizard | none |
+| Dark mode | yes | no |
+
+Both sizes are built with the same compiler and linker parameters, the C runtime linked the same way, and both carry the app icon and the version information. The programs do not do the same things (the rows above), so the difference is the price of those features, not of writing the app with forge alone.
 
 The hand-written version stays at the 0.2 feature set, like its macOS and Linux twins.
 

@@ -62,12 +62,30 @@ describe('given the hand-written native Windows hello (C++ + Win32), read as tex
     assert.match(manifest, /level="asInvoker"/);
   });
 
-  it('when build.ps1 is read, then it is ASCII (Windows PowerShell 5.1 misreads UTF-8 without a BOM), finds MSVC with vswhere and links the C runtime statically', () => {
+  it('when build.ps1 is read, then it is ASCII (Windows PowerShell 5.1 misreads UTF-8 without a BOM), finds MSVC with vswhere and links the C runtime as forge does (the system UCRT, the rest inside)', () => {
     const ps1 = read('build.ps1');
     assert.ok(/^[\x00-\x7f]*$/.test(ps1), 'ASCII only');
     assert.match(ps1, /vswhere\.exe/);
-    assert.match(ps1, /\/MT/);
+    assert.match(ps1, /\/MT /);
+    assert.match(ps1, /\/NODEFAULTLIB:libucrt\.lib \/DEFAULTLIB:ucrt\.lib/);
     assert.match(ps1, /\/O1/);
+  });
+});
+
+describe('given the size comparison with forge must be fair', () => {
+  it('when build.ps1 is read, then it compiles and links with the parameters forge uses', () => {
+    const ps1 = read('build.ps1');
+    for (const flag of ['/O1', '/DNDEBUG', '/D_HAS_EXCEPTIONS=0', '/GR-', '/Gy', '/Gw', '/MT', '/utf-8', '/OPT:REF', '/OPT:ICF', '/INCREMENTAL:NO', '/NODEFAULTLIB:libucrt.lib', '/DEFAULTLIB:ucrt.lib']) assert.ok(ps1.includes(`${flag} `), flag);
+  });
+
+  it('when the resources are read, then the .exe carries the app icon and the version information, as the forge one does', () => {
+    const rc = read('app.rc');
+    assert.match(rc, /^1 ICON "app\.ico"$/m);
+    assert.match(rc, /VS_VERSION_INFO VERSIONINFO/);
+    assert.ok(existsSync(join(dir, 'app.ico')), 'app.ico');
+    const ps1 = read('build.ps1');
+    assert.match(ps1, /rc \/nologo .*app\.rc/);
+    assert.ok(ps1.includes('app.res'), 'the resources are linked');
   });
 });
 

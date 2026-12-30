@@ -25,7 +25,7 @@ $env:HF_SRC = $PSScriptRoot
 $env:HF_OUT = $Out
 $env:HF_OBJ = $obj
 try {
-  cmd /d /s /c 'set "PATH=%HF_INSTALLER%;%PATH%" && call "%HF_VCVARS%" >nul && cl /nologo /std:c++20 /O1 /GR- /Gy /Gw /MT /utf-8 /W4 /WX "%HF_SRC%\main.cpp" /Fo"%HF_OBJ%\\" /Fe"%HF_OUT%\hello-forge.exe" /link /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup /OPT:REF /OPT:ICF /MANIFEST:EMBED /MANIFESTINPUT:"%HF_SRC%\app.manifest" user32.lib gdi32.lib'
+  cmd /d /s /c 'set "PATH=%HF_INSTALLER%;%PATH%" && call "%HF_VCVARS%" >nul && cd /d "%HF_SRC%" && rc /nologo /fo "%HF_OBJ%\app.res" app.rc && cl /nologo /std:c++20 /O1 /DNDEBUG /D_HAS_EXCEPTIONS=0 /GR- /Gy /Gw /MT /utf-8 /W4 /WX "%HF_SRC%\main.cpp" "%HF_OBJ%\app.res" /Fo"%HF_OBJ%\\" /Fe"%HF_OUT%\hello-forge.exe" /link /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup /OPT:REF /OPT:ICF /INCREMENTAL:NO /NODEFAULTLIB:libucrt.lib /DEFAULTLIB:ucrt.lib /MANIFEST:EMBED /MANIFESTINPUT:"%HF_SRC%\app.manifest" user32.lib gdi32.lib'
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
   Remove-Item -Recurse -Force $obj
