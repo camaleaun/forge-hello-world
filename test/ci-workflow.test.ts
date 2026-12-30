@@ -20,8 +20,8 @@ describe('given ci.yml', () => {
 
   it('when the linux job installs tools, then the apt list has the build, package and display tools', () => {
     const linux = job('linux');
-    for (const pkg of ['cmake', 'g++', 'pkg-config', 'libgtk-4-dev', 'libsoup-3.0-dev', 'glib-networking', 'rpm', 'squashfs-tools',
-      'desktop-file-utils', 'appstream', 'xvfb', 'xdotool', 'imagemagick', 'dbus-x11']) {
+    for (const pkg of ['cmake', 'g++', 'pkg-config', 'libgtk-4-dev', 'rpm',
+      'desktop-file-utils', 'xvfb', 'xdotool', 'imagemagick', 'dbus-x11']) {
       assert.match(linux, new RegExp(`(?<![\\w.+-])${pkg.replace(/[+.]/g, '\\$&')}(?![\\w.+-])`), pkg);
     }
   });

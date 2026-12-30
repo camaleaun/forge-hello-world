@@ -1,6 +1,6 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -14,6 +14,13 @@ let binary = '';
 function run(...args: string[]) {
   return spawnSync(binary, args, { encoding: 'utf8' });
 }
+
+describe('given the size comparison with forge must be fair', () => {
+  it('when build.sh is read, then it builds for size, drops dead code, carries the icon and signs ad-hoc, as the forge app does', () => {
+    const script = readFileSync(buildScript, 'utf8');
+    for (const part of ['-Osize ', '-Xlinker -dead_strip ', 'codesign --force --deep -s -', 'AppIcon.icns', '<key>CFBundleIconFile</key><string>AppIcon</string>']) assert.ok(script.includes(part), part);
+  });
+});
 
 describe('given the hand-written native macOS hello (Swift + AppKit)', { skip: !canBuild && 'needs macOS and swiftc' }, () => {
   before(() => {

@@ -53,43 +53,18 @@ jobs:
           - os: macos-latest
             target: macos
             artifact: dist-macos
-            locale: ''
-          - os: macos-latest
-            target: macos
-            artifact: dist-macos-pt-BR
-            locale: 'pt-BR'
           - os: ubuntu-24.04
             target: linux
             artifact: dist-linux-x86_64
-            locale: ''
-          - os: ubuntu-24.04
-            target: linux
-            artifact: dist-linux-x86_64-pt-BR
-            locale: 'pt-BR'
           - os: ubuntu-24.04-arm
             target: linux
             artifact: dist-linux-arm64
-            locale: ''
-          - os: ubuntu-24.04-arm
-            target: linux
-            artifact: dist-linux-arm64-pt-BR
-            locale: 'pt-BR'
           - os: windows-2025
             target: windows
             artifact: dist-windows-x86_64
-            locale: ''
-          - os: windows-2025
-            target: windows
-            artifact: dist-windows-x86_64-pt-BR
-            locale: 'pt-BR'
           - os: windows-11-arm
             target: windows
             artifact: dist-windows-arm64
-            locale: ''
-          - os: windows-11-arm
-            target: windows
-            artifact: dist-windows-arm64-pt-BR
-            locale: 'pt-BR'
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -105,21 +80,18 @@ jobs:
         if: matrix.target == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake g++ pkg-config libgtk-4-dev libsoup-3.0-dev glib-networking
+          sudo apt-get install -y --no-install-recommends cmake g++ pkg-config libgtk-4-dev rpm
       - name: Test
-        if: matrix.locale == ''
         run: npm test
         env:
           FORGE_HOME: ${{ github.workspace }}/forge
-      # Build, sign (optional), package and upload the dist artifact. Without signing inputs the app is signed ad-hoc.
-      - uses: camaleaun/forge-action@f8e7c41bdb0ee4fa16989d7406a82ec901f6de72
+      # Build, sign (optional), package and upload the dist artifact: the default packages of each system (.dmg; .deb, .rpm
+      # and .snap; .exe). Without signing inputs the app is signed ad-hoc.
+      - uses: camaleaun/forge-action@14b62da6e2d59488925f46a5105cebab8a346bd8
         with:
           target: ${{ matrix.target }}
           artifact-name: ${{ matrix.artifact }}
-          locale: ${{ matrix.locale }}
           snap-required: ${{ env.SNAP_REQUIRED }}
-          appimage: 'true'
-          msi: 'true'
           forge-ref: ${{ needs.check.outputs.forge-ref }}
           macos-certificate-p12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
           macos-certificate-password: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -146,20 +118,10 @@ jobs:
         with:
           pattern: dist-*
           path: dist-parts
-      - name: Merge the artifacts and compare the language packs
+      - name: Merge the artifacts
         run: |
           mkdir dist
-          for pack in dist-parts/*/*.lang; do
-            name="$(basename "$pack")"
-            if [ -e "dist/$name" ] && [ "$(sha256sum < "dist/$name")" != "$(sha256sum < "$pack")" ]; then
-              echo "$name differs between builds" >&2
-              exit 1
-            fi
-            cp "$pack" "dist/$name"
-          done
-          for file in dist-parts/*/*; do
-            case "$file" in *.lang) ;; *) cp "$file" dist/ ;; esac
-          done
+          cp dist-parts/*/* dist/
           ls -l dist
       - name: Write and check latest.json
         env:
@@ -167,18 +129,12 @@ jobs:
           SNAP_REQUIRED: ${{ env.SNAP_REQUIRED }}
         run: |
           forge/bin/forge manifest --dir dist --tag "v${VERSION}" --repo "$GITHUB_REPOSITORY" > latest.json
-          for platform in darwin-arm64 linux-x86_64 linux-arm64 windows-x86_64 windows-arm64; do
-            grep -q "\"$platform\"" latest.json || { echo "latest.json has no $platform" >&2; exit 1; }
-          done
           cat latest.json
-          # Every file is listed with its real sha256 and size, and the pt-BR variant has every package of every platform.
-          linux="deb,rpm,snap,appimage,tar.gz"
-          if [ "$SNAP_REQUIRED" = "false" ]; then linux="deb,rpm,appimage,tar.gz"; fi
-          node scripts/check-manifest.mjs latest.json dist --variant pt-BR \
-            --expect "darwin-arm64:dmg,zip;linux-x86_64:${linux};linux-arm64:${linux};windows-x86_64:msi,exe;windows-arm64:msi,exe"
-          for arch in x86_64 arm64; do
-            for kind in msi exe; do test -f "dist/hello-forge-${VERSION}-windows-${arch}.${kind}"; done
-          done
+          # Every file is listed with its real sha256 and size, and every platform has its packages.
+          linux="deb,rpm,snap"
+          if [ "$SNAP_REQUIRED" = "false" ]; then linux="deb,rpm"; fi
+          node scripts/check-manifest.mjs latest.json dist \
+            --expect "darwin-arm64:dmg;linux-x86_64:${linux};linux-arm64:${linux};windows-x86_64:exe;windows-arm64:exe"
       - uses: actions/upload-artifact@v4
         with:
           name: manifest
@@ -199,10 +155,6 @@ jobs:
         with:
           name: dist-linux-${{ matrix.arch }}
           path: dist
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist-linux-${{ matrix.arch }}-pt-BR
-          path: dist-pt-BR
       - name: Install the .deb on Ubuntu 24.04 and run the installed app
         run: |
           docker run --rm -v "$PWD/dist:/dist:ro" ubuntu:24.04 bash -euc '
@@ -210,24 +162,6 @@ jobs:
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /dist/hello-forge-*-linux-*.deb
             hello-forge --version
             test "$(hello-forge --greet)" = "Hello, world!"
-            pack="$(ls /dist/hello-forge-*-pt-BR.lang)"
-            sha="$(sha256sum "$pack" | cut -c1-12)"
-            mkdir -p /tmp/cache
-            cp "$pack" "/tmp/cache/pt-BR-$sha.lang"
-            test "$(FORGE_I18N_CACHE_DIR=/tmp/cache hello-forge --locale pt-BR --greet)" = "Olá, mundo!"
-          '
-      - name: Install the pt-BR .deb on Ubuntu 24.04 (empty cache, no pack server) and run it
-        run: |
-          docker run --rm -v "$PWD/dist-pt-BR:/dist-pt-BR:ro" ubuntu:24.04 bash -euc '
-            apt-get update -qq
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /dist-pt-BR/hello-forge-*-pt-BR.deb
-            hello-forge --version
-            mkdir -p /tmp/empty-cache
-            export FORGE_I18N_CACHE_DIR=/tmp/empty-cache FORGE_I18N_BASE_URL=http://127.0.0.1:9/ LANG=en_US.UTF-8
-            test "$(FORGE_I18N_CACHE_DIR=/tmp/empty-cache FORGE_I18N_BASE_URL=http://127.0.0.1:9/ hello-forge --greet)" = "Olá, mundo!"
-            test "$(hello-forge --locale en --greet)" = "Hello, world!"
-            test -z "$(ls -A /tmp/empty-cache)"
-            if ldd "$(command -v hello-forge)" | grep -q soup; then echo "the variant links libsoup" >&2; exit 1; fi
           '
       - name: Install the .rpm on Fedora 41 and run the installed app
         run: |
@@ -235,26 +169,27 @@ jobs:
             dnf install -y -q /dist/hello-forge-*-linux-*.rpm
             hello-forge --version
             test "$(hello-forge --greet)" = "Hello, world!"
-            pack="$(ls /dist/hello-forge-*-pt-BR.lang)"
-            sha="$(sha256sum "$pack" | cut -c1-12)"
-            mkdir -p /tmp/cache
-            cp "$pack" "/tmp/cache/pt-BR-$sha.lang"
-            test "$(FORGE_I18N_CACHE_DIR=/tmp/cache hello-forge --locale pt-BR --greet)" = "Olá, mundo!"
-          '
-      - name: Install the pt-BR .rpm on Fedora 41 (empty cache, no pack server) and run it
-        run: |
-          docker run --rm -v "$PWD/dist-pt-BR:/dist-pt-BR:ro" fedora:41 bash -euc '
-            dnf install -y -q /dist-pt-BR/hello-forge-*-pt-BR.rpm
-            hello-forge --version
-            mkdir -p /tmp/empty-cache
-            export FORGE_I18N_CACHE_DIR=/tmp/empty-cache FORGE_I18N_BASE_URL=http://127.0.0.1:9/ LANG=en_US.UTF-8
-            test "$(FORGE_I18N_CACHE_DIR=/tmp/empty-cache FORGE_I18N_BASE_URL=http://127.0.0.1:9/ hello-forge --greet)" = "Olá, mundo!"
-            test "$(hello-forge --locale en --greet)" = "Hello, world!"
-            test -z "$(ls -A /tmp/empty-cache)"
-            if ldd "$(command -v hello-forge)" | grep -q soup; then echo "the variant links libsoup" >&2; exit 1; fi
           '
 
-  # The same on Windows: the program that installs itself for the current user (.exe) and the installer for the machine (.msi).
+  packages-macos:
+    needs: [check, build]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-macos
+          path: dist
+      - name: Mount the .dmg and run the app in it
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          ls -l dist
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" dist/*.dmg
+          program="$RUNNER_TEMP/dmg/hello-forge.app/Contents/MacOS/hello-forge"
+          test "$("$program" --version)" = "$VERSION"
+          test "$("$program" --greet)" = "Hello, world!"
+
+  # The same on Windows: the .exe is only the program. It runs from wherever it was downloaded to.
   packages-windows:
     needs: [check, build]
     strategy:
@@ -269,47 +204,24 @@ jobs:
         with:
           name: dist-windows-${{ matrix.arch }}
           path: dist
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist-windows-${{ matrix.arch }}-pt-BR
-          path: dist-pt-BR
-      - name: Install, run and remove the .exe and the .msi of both sets
+      - name: Run the portable .exe, which has no setup, and limit its size
         shell: pwsh
         env:
           VERSION: ${{ needs.check.outputs.version }}
-          FORGE_I18N_BASE_URL: http://127.0.0.1:9/
         run: |
-          [Console]::OutputEncoding = [Text.Encoding]::UTF8
-          function Invoke-Setup($file, $arguments) {
-            $process = Start-Process -Wait -PassThru $file $arguments
-            if ($process.ExitCode -ne 0) { throw "$file $arguments returned $($process.ExitCode)" }
-          }
-          function Test-App($path, $expected) {
-            $version = (& $path --version | Out-String).Trim()
-            $greeting = (& $path --greet | Out-String).Trim()
-            "${path}: $version, $greeting"
-            if ($version -ne $env:VERSION -or $greeting -ne $expected) { throw 'wrong output' }
-          }
-          $user = "$env:LOCALAPPDATA/Programs/hello-forge"
-          $machine = "$env:ProgramFiles/hello-forge"
-          foreach ($set in @(@('dist', 'Hello, world!'), @('dist-pt-BR', 'Olá, mundo!'))) {
-            $exe = Get-Item "$($set[0])/*.exe"
-            "$($exe.Name): $($exe.Length) bytes"
-            if ($exe.Length -gt 250KB) { throw 'the .exe is bigger than 250 KB' }
-            Invoke-Setup $exe.FullName @('--forge-install', '--quiet')
-            Test-App "$user/hello-forge.exe" $set[1]
-            Invoke-Setup "$user/hello-forge.exe" @('--forge-uninstall', '--quiet')
-            $msi = (Get-Item "$($set[0])/*.msi").FullName
-            Invoke-Setup msiexec.exe @('/i', $msi, '/qn', '/norestart')
-            Test-App "$machine/hello-forge.exe" $set[1]
-            Invoke-Setup msiexec.exe @('/x', $msi, '/qn', '/norestart')
-          }
-          Start-Sleep 3
-          if ((Test-Path $user) -or (Test-Path $machine) -or (Test-Path "$([IO.Path]::GetTempPath())/hello-forge-uninstall-*")) { throw 'something stayed behind' }
+          $exe = Get-Item dist/*.exe
+          "$($exe.Name): $($exe.Length) bytes"
+          if ($exe.Length -gt 250KB) { throw 'the .exe is bigger than 250 KB' }
+          $version = (& $exe.FullName --version | Out-String).Trim()
+          $greeting = (& $exe.FullName --greet | Out-String).Trim()
+          if ($version -ne $env:VERSION -or $greeting -ne 'Hello, world!') { throw "wrong output: $version, $greeting" }
+          $setup = Start-Process -Wait -PassThru $exe.FullName '--forge-install', '--quiet'
+          if ($setup.ExitCode -ne 2) { throw "--forge-install returned $($setup.ExitCode)" }
+          if (Test-Path "$env:LOCALAPPDATA/Programs/hello-forge") { throw 'something was installed' }
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [check, manifest, packages, packages-windows]
+    needs: [check, manifest, packages, packages-macos, packages-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -317,7 +229,7 @@ jobs:
       # The release command needs a repository to run in.
       - uses: actions/checkout@v4
       # The same commit as the build action above.
-      - uses: camaleaun/forge-action/publish@f8e7c41bdb0ee4fa16989d7406a82ec901f6de72
+      - uses: camaleaun/forge-action/publish@14b62da6e2d59488925f46a5105cebab8a346bd8
         with:
           forge-ref: ${{ needs.check.outputs.forge-ref }}
           pattern: dist-*

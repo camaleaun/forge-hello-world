@@ -12,6 +12,6 @@ if ! pkg-config --exists gtk4 2>/dev/null; then
   exit 1
 fi
 
-g++ -std=c++17 -Os -ffunction-sections -fdata-sections main.cpp $(pkg-config --cflags --libs gtk4) \
+g++ -std=c++20 -Os -DNDEBUG -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections -fvisibility=hidden main.cpp $(pkg-config --cflags --libs gtk4) \
   -Wl,--gc-sections,--as-needed -Wl,-z,max-page-size=4096 -Wl,-z,common-page-size=4096 -s -o "$out/hello-forge"
 echo "built $out/hello-forge"

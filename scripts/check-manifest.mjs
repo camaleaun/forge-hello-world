@@ -1,15 +1,15 @@
 // Checks latest.json against the release files: every file of <dir> must be listed (platforms, packages,
 // languages or variants) with the sha256 and size of the real file, and every listed URL must name a file of <dir>.
-// With --variant <tag> --expect "<platform>:<kind>,<kind>;<platform>:<kind>" the variant must list those files too.
+// With --expect "<platform>:<kind>,<kind>;<platform>:<kind>" the packages of each platform must list those files.
 //
-// Usage: node scripts/check-manifest.mjs latest.json dist [--variant pt-BR --expect "darwin-arm64:dmg,zip;linux-x86_64:deb,rpm"]
+// Usage: node scripts/check-manifest.mjs latest.json dist [--expect "darwin-arm64:dmg;linux-x86_64:deb,rpm"]
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [jsonPath, dir, ...rest] = process.argv.slice(2);
 if (!jsonPath || !dir) {
-  console.error('Usage: check-manifest.mjs latest.json <dir> [--variant <tag> --expect "<platform>:<kind>,...;..."]');
+  console.error('Usage: check-manifest.mjs latest.json <dir> [--expect "<platform>:<kind>,...;..."]');
   process.exit(2);
 }
 const option = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined);
@@ -40,13 +40,12 @@ for (const [path, entry] of entries) {
 const files = readdirSync(dir);
 for (const name of files) if (!listed.has(name)) problems.push(`${name}: not listed in latest.json`);
 
-const variant = option('--variant');
 const expect = option('--expect');
-if (variant && expect) {
+if (expect) {
   for (const item of expect.split(';')) {
     const [platform, kinds] = item.split(':');
     for (const kind of kinds.split(',')) {
-      if (!manifest.variants?.[variant]?.[platform]?.[kind]) problems.push(`variants.${variant}.${platform}.${kind} is missing`);
+      if (!manifest.packages?.[platform]?.[kind]) problems.push(`packages.${platform}.${kind} is missing`);
     }
   }
 }

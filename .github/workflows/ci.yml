@@ -68,8 +68,8 @@ jobs:
       - name: Install the build and check tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake g++ pkg-config libgtk-4-dev libsoup-3.0-dev glib-networking \
-            rpm squashfs-tools desktop-file-utils appstream xvfb xdotool imagemagick dbus-x11
+          sudo apt-get install -y --no-install-recommends cmake g++ pkg-config libgtk-4-dev rpm desktop-file-utils \
+            xvfb xdotool imagemagick dbus-x11
       - name: Test
         run: npm test
       - name: Build the app made by forge
@@ -81,13 +81,6 @@ jobs:
           ls -l "$binary"
           echo "FORGE_BINARY=$binary" >> "$GITHUB_ENV"
           desktop-file-validate "$RUNNER_TEMP"/hello-src/*.desktop
-          # The language pack the way the app finds it after a download: <tag>-<12 hex of its sha256>.lang
-          mkdir -p "$RUNNER_TEMP/packs"
-          for lang in "$RUNNER_TEMP"/hello-src/lang/*.lang; do
-            sha="$(sha256sum "$lang" | cut -c1-12)"
-            cp "$lang" "$RUNNER_TEMP/packs/pt-BR-${sha}.lang"
-          done
-          ls -l "$RUNNER_TEMP/packs"
       - name: Build the hand-written app
         if: hashFiles('native/linux/build.sh') != ''
         run: |
@@ -97,7 +90,7 @@ jobs:
           echo "NATIVE_BINARY=$binary" >> "$GITHUB_ENV"
       - name: Look at the window made by forge under a virtual display
         run: |
-          xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- bash test/gui/linux-window.sh "$FORGE_BINARY" forge "$RUNNER_TEMP/packs"
+          xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- bash test/gui/linux-window.sh "$FORGE_BINARY" forge
       - name: Look at the hand-written window under a virtual display
         if: hashFiles('native/linux/build.sh') != ''
         run: |

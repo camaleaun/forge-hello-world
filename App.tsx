@@ -1,19 +1,21 @@
-import { __ } from 'forge';
+import { state } from 'forge';
 import './App.css';
-import Language from './screens/Language.tsx';
-import Hello, { greet } from './screens/Hello.tsx';
+
+const message = state('Press the button');
+
+function greet() {
+  message.set('Hello, world!');
+}
 
 export const commands = {
-  '--greet': { description: __('Print the greeting'), run: greet },
+  '--greet': { description: 'Print the greeting', run: greet },
 };
 
 export default function App() {
   return (
     <window title="Hello, forge">
-      <steps>
-        <Language />
-        <Hello />
-      </steps>
+      <text class="message">{message}</text>
+      <button primary onClick={greet}>Greet</button>
     </window>
   );
 }

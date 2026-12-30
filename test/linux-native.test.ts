@@ -92,6 +92,11 @@ describe('given the hand-written native Linux hello (C++ + GTK 4), read as text'
     assert.match(sh, /libgtk-4-dev/);
   });
 
+  it('when build.sh compiles and links, then it uses the parameters forge uses', () => {
+    const sh = read('build.sh');
+    for (const flag of ['-std=c++20', '-Os', '-DNDEBUG', '-fno-exceptions', '-fno-rtti', '-ffunction-sections', '-fdata-sections', '-fvisibility=hidden', '-Wl,--gc-sections,--as-needed', '-s']) assert.ok(sh.includes(` ${flag} `), flag);
+  });
+
   it('when build.sh links, then it aligns segments to 4 KB pages like forge (aarch64 linkers pad to 64 KB otherwise)', () => {
     const sh = read('build.sh');
     assert.match(sh, /-Wl,-z,max-page-size=4096/);

@@ -13,7 +13,7 @@ describe('given the versioned window check script', () => {
   it('when run without arguments, then it prints the usage on stderr and exits 2', { skip: process.platform === 'win32' && 'a Linux script' }, () => {
     const result = spawnSync('bash', [script], { encoding: 'utf8' });
     assert.equal(result.status, 2);
-    assert.match(result.stderr, /Usage: .*linux-window\.sh <binary> <label> \[pack-cache-dir\]/);
+    assert.match(result.stderr, /Usage: .*linux-window\.sh <binary> <label>/);
     assert.equal(result.stdout, '');
   });
 
@@ -40,32 +40,12 @@ describe('given the versioned window check script', () => {
       assert.match(text(), /timeout 20/);
     });
 
-    it('then it checks the geometry, the pixel change and the pt-BR title', () => {
+    it('then both versions are one window of at least 320x120 whose text changes with the click', () => {
       assert.match(text(), /xdotool getwindowgeometry --shell/);
       assert.match(text(), /-ge 320/);
-      assert.match(text(), /if \[ "\$label" = forge \]; then min_height=180; else min_height=120; fi/);
-      assert.match(text(), /"\$HEIGHT" -ge "\$min_height"/);
+      assert.match(text(), /-ge 120/);
       assert.match(text(), /compare -metric AE/);
-      assert.match(text(), /FORGE_LOCALE_PREFERENCE=pt-BR/);
-      assert.match(text(), /FORGE_I18N_CACHE_DIR/);
-      assert.match(text(), /Olá, forge/);
-    });
-
-    it('then it looks at the progress bar while a language pack downloads (slow local server, FORGE_I18N_BASE_URL) and at the pt-BR hint', () => {
-      assert.match(text(), /FORGE_I18N_BASE_URL/);
-      assert.match(text(), /FORGE_I18N_TIMEOUT_MS/);
-      assert.match(text(), /downloading\.png/);
-      assert.match(text(), /pt-BR\.png/);
-    });
-
-    it('then the forge version checks both screens: 420 wide, OK is clicked, the window grows to 600 wide, Greet changes the second screen, and pt-BR is looked at on both', () => {
-      assert.match(text(), /first screen.*420/s);
-      assert.match(text(), /click_ok_x=\$\(\(/);
-      assert.match(text(), /click_greet_x=\$\(\(/);
-      assert.match(text(), /"\$WIDTH" -ge 600/);
-      assert.match(text(), /forge-screen2\.png/);
-      assert.match(text(), /pt-BR-screen2\.png/);
-      assert.match(text(), /xdotool key .*Return/);
+      assert.doesNotMatch(text(), /pt-BR|FORGE_I18N|first screen/);
     });
 
     it('then it forces X11, writes into SHOTS_DIR and cleans the child up with a trap', () => {
