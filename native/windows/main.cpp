@@ -181,5 +181,5 @@ static int run_ui() {
   return 0;
 }
 
-// With arguments the program prints and exits; without (or with one -psn_ argument, as forge takes it) it opens the window.
-int main(int argc, char** argv) { return argc > 1 && !(argc == 2 && std::strncmp(argv[1], "-psn_", 5) == 0) ? run_cli(argv[1]) : run_ui(); }
+// With arguments the program prints and exits; without them it opens the window.
+int main(int argc, char** argv) { return argc > 1 ? run_cli(argv[1]) : run_ui(); }

@@ -70,8 +70,7 @@ static void on_activate(GtkApplication* app, gpointer) {
 
 int main(int argc, char** argv) {
   // --- CLI: same flags as the forge version, handled before GTK starts ---------------------------
-  // One -psn_ argument opens the window, as forge takes it.
-  if (argc > 1 && !(argc == 2 && std::strncmp(argv[1], "-psn_", 5) == 0)) {
+  if (argc > 1) {
     const char* first = argv[1];
     if (std::strcmp(first, "--greet") == 0) std::puts("Hello, world!");
     else if (std::strcmp(first, "--version") == 0) std::puts(kVersion);

@@ -55,8 +55,8 @@ describe('given the forge app and the hand-written one of this system', { skip }
       const { stdout, stderr, status } = spawnSync(binary, args, { encoding: 'utf8', timeout: 20_000 });
       return { stdout, stderr, status };
     };
-    // --version is each app's own number; a lone -psn_ argument opens the window (checked below).
-    for (const args of [['--greet'], ['--help'], ['--nope'], ['--greet', 'more'], ['-psn_0', 'more'], ['']]) assert.deepEqual(cli(native, args), cli(forge, args), args.join(' '));
+    // --version is each app's own number; a lone -psn_ argument opens a window only on macOS (checked below).
+    for (const args of [['--greet'], ['--help'], ['--nope'], ['--greet', 'more'], ['-psn_0', 'more'], [''], ...(isMac ? [] : [['-psn_0']])]) assert.deepEqual(cli(native, args), cli(forge, args), args.join(' '));
   });
 
   describe('and on Windows', { skip: !isWindows && 'Windows only' }, () => {
@@ -113,9 +113,6 @@ describe('given the forge app and the hand-written one of this system', { skip }
       const [expected, actual] = [await picture(forge, 'forge'), await picture(native, 'native')];
       expected.forEach((pixels, i) => assert.ok(pixels.equals(actual[i]), `picture ${i} differs`));
     });
-    it('when opened by Finder-style -psn_ argument, then the window opens in both', async () => {
-      await same(['back', 'state'], ['-psn_0']);
-    });
     it('when the manifests are read, then both ask Windows for the same things', () => {
       const asks = (binary: string) => {
         const manifest = /<assembly[\s\S]*?<\/assembly>/.exec(readFileSync(binary, 'latin1'))?.[0] ?? '';
@@ -134,7 +131,7 @@ describe('given the forge app and the hand-written one of this system', { skip }
       run('xvfb-run', ['-a', '-s', '-screen 0 1280x800x24', 'dbus-run-session', '--', 'bash', join(project, 'test/gui/linux-probe.sh'), binary, out, ...args], { timeout: 90_000 });
       return { out, seen: readFileSync(join(out, 'seen.txt'), 'utf8') };
     };
-    for (const [what, args] of [['they are opened', []], ['opened with a -psn_ argument', ['-psn_0']]] as const) {
+    for (const [what, args] of [['they are opened', []]] as const) {
       it(`when ${what}, then size, class, Enter, minimum size, Ctrl+Q and the pictures are the same`, () => {
         const expected = watch(forge, 'forge', [...args]);
         const actual = watch(native, 'native', [...args]);
