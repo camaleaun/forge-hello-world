@@ -20,21 +20,18 @@ The script builds for the machine it runs on: x64, or arm64 with the ARM64 C++ t
 
 | | forge version | hand-written C++ |
 |---|---|---|
-| What you write | `../../App.tsx` (19 lines) + `../../App.css` (7 lines) + `../../screens/Language.tsx` (23 lines) + `../../screens/Language.css` (11 lines) + `../../screens/Hello.tsx` (28 lines) + `../../screens/Hello.css` (14 lines) + `../../languages/pt-BR.lang` (13 lines) | `main.cpp` (141 lines) + `app.rc` + `app.manifest` (22 lines) + `build.ps1` (33 lines) |
-| Binary size (x64) | 243,200 bytes (release 0.5.0-rc.3) | 34,816 bytes (built on the same CI runner image, `windows-2025`) |
+| What you write | `../../App.tsx` (21 lines) + `../../App.css` (3 lines) | `main.cpp` (141 lines) + `app.rc` + `app.manifest` (22 lines) + `build.ps1` (33 lines) |
+| `.exe`, x64 (CI, `windows-2025`) | 57,344 bytes | 34,816 bytes |
+| `.exe`, arm64 (CI, `windows-11-arm`) | 58,880 bytes | 35,840 bytes |
 | Same source also runs | on macOS, on Linux and in the browser preview (`forge start`) | Windows only |
-| Screens | a language screen and the greeting | the greeting only |
-| Languages | a dropdown, the choice is remembered, language packs are downloaded | English only |
-| Install, update, remove | the `.exe` does it itself, with a wizard | none |
-| Dark mode | yes | no |
 
-Both sizes are built with the same compiler and linker parameters, the C runtime linked the same way, and both carry the app icon and the version information. The programs do not do the same things (the rows above), so the difference is the price of those features, not of writing the app with forge alone.
+Both are built with the same compiler and linker parameters, the C runtime linked the same way, and both carry the app icon and the version information. Both are light only.
 
-The hand-written version stays at the 0.2 feature set, like its macOS and Linux twins.
+forge's program is still about 22 KB bigger. The linker map of the x64 build shows where that is: `win_ui.obj`, forge's generic window code, about 15 KB; `ui_windows.obj`, the code generated from `App.tsx` and `App.css`, about 2.7 KB; `undname.obj`, the C++ name undecorator of the statically linked vcruntime, about 3.5 KB; and C++ allocation and exception support, about 2 KB. The resources (`app.res`, about 11 KB: icon, version information, manifest) are part of both programs.
 
 ## What Windows makes you do by hand
 - **One `.exe` for the window and the command line.** Windows marks a program as either "console" or "GUI". This one is a GUI program, so no black console window opens with it; when it gets an argument it borrows the console of the terminal that called it (`AttachConsole`).
   The price: a terminal does not wait for a GUI program, so the prompt can come back before the text. Pipe it (`| Out-Host` in PowerShell) or redirect it to make the terminal wait.
 - **`app.manifest`.** Without it the buttons look like Windows 95, the window is blurry on a scaled monitor, and text is not UTF-8. It also says that the program never asks for an administrator.
 - **Scaling.** Sizes are written for 96 DPI and multiplied by hand, again each time the window moves to a monitor with another scale.
-- **No dark mode.** Plain Win32 controls stay light when Windows is dark.
+- **No dark mode.** Plain Win32 controls stay light when Windows is dark; the forge version leaves its dark mode out here too.

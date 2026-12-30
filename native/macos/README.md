@@ -14,14 +14,12 @@ open native/macos/build/hello-forge.app
 
 | | forge version | hand-written Swift |
 |---|---|---|
-| What you write | `../../App.tsx` (19 lines) + `../../App.css` (7 lines) + `../../screens/Language.tsx` (23 lines) + `../../screens/Language.css` (11 lines) + `../../screens/Hello.tsx` (28 lines) + `../../screens/Hello.css` (14 lines) + `../../languages/pt-BR.lang` (13 lines) | `main.swift` (76 lines) + `build.sh` (31 lines) that makes the `.app` |
-| What gets compiled | about 2,000 lines of generated Objective-C++/C++/CMake (not written by you) | the 76 lines above |
-| Binary size (arm64, CI) | 131,224 bytes (with the language support) | 100,688 bytes (links the system Swift runtime) |
-| Same source also runs | in the browser preview (`forge start`), on Linux, later Windows/web/mobile | macOS only |
-| Languages | a dropdown, the choice is remembered, language packs are downloaded | English only |
-| Full AppKit access | no (window, view, text, button, language dropdown, progress) | yes |
+| What you write | `../../App.tsx` (21 lines) + `../../App.css` (3 lines) | `main.swift` (76 lines) + `build.sh` (34 lines) that makes the `.app` |
+| Program, arm64 (CI, `macos-latest`) | 91,104 bytes | 100,864 bytes |
+| Same source also runs | in the browser preview (`forge start`), on Linux and Windows | macOS only |
+| Full AppKit access | no (the elements of forge) | yes |
 
-The hand-written version stays at the 0.2 feature set (no language-download progress bar, no shortcut hint, no `@media` rule), so the forge column of this table does more than the native one.
+Both are built for size, without dead code, for the macOS of the machine that builds them, with the same `AppIcon.icns` and an ad-hoc signature. The languages differ: forge generates Objective-C++ (`-Os`), the hand-written one is Swift (`-Osize`), which links the Swift runtime of the system. Dark mode follows the system in both, with no code for it.
 
 The same comparison for Linux (C++ + GTK 4) is in [`../linux/README.md`](../linux/README.md), and for Windows (C++ + Win32) in [`../windows/README.md`](../windows/README.md).
 

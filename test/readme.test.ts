@@ -34,7 +34,7 @@ describe('given the comparison tables in the native READMEs', () => {
 
   it('when the Linux table is read, then it cites main.cpp, build.sh, App.tsx, App.css and pt-BR.lang', () => {
     const names = citedLineCounts('native/linux/README.md').map((c) => basename(c.path));
-    for (const file of ['main.cpp', 'build.sh', 'App.tsx', 'App.css', 'pt-BR.lang']) assert.ok(names.includes(file), file);
+    for (const file of ['main.cpp', 'build.sh', 'App.tsx', 'App.css']) assert.ok(names.includes(file), file);
   });
 
   it('when the macOS table is read, then it cites main.swift, build.sh, App.tsx and App.css', () => {
@@ -56,66 +56,35 @@ describe('given the comparison tables in the native READMEs', () => {
     }
   });
 
-  it('when the binary sizes are written, then they are the ones measured in CI"', () => {
-    const linux = read('native/linux/README.md');
-    assert.match(linux, /96,968 bytes/);
-    assert.match(linux, /14,544 bytes/);
-    assert.match(linux, /10,224 bytes/);
-    assert.match(linux, /88,440 bytes/);
-    assert.match(linux, /4 KB/);
-    assert.match(linux, /max-page-size=4096/);
-    assert.ok(!/see CI/.test(linux), 'real numbers, not a pointer');
-    const mac = read('native/macos/README.md');
-    assert.match(mac, /131,224 bytes/);
-    assert.match(mac, /100,688 bytes/);
-    assert.ok(!/73,448|100,880/.test(mac), 'stale macOS sizes');
+  it('when the binary sizes are written, then they are the ones measured in CI, both sides on the same runners', () => {
+    for (const [system, sizes] of [
+      ['linux', ['18,696', '14,544', '14,352', '10,224']],
+      ['macos', ['91,104', '100,864']],
+      ['windows', ['57,344', '34,816', '58,880', '35,840']],
+    ] as const) {
+      const text = read(`native/${system}/README.md`);
+      for (const size of sizes) assert.ok(text.includes(`${size} bytes`), `${system}: ${size}`);
+      assert.ok(read('README.md').includes(`${sizes[0]}`), `README.md: ${sizes[0]}`);
+    }
   });
 });
 
 describe('given the repository README', () => {
   const readme = () => read('README.md');
 
-  it('when the Linux install section is read, then it has the command for every package format', () => {
+  it('when the install section is read, then it has a command or a file for every release package', () => {
     const text = readme();
+    assert.match(text, /hello-forge-<version>-darwin-arm64\.dmg/);
     assert.match(text, /sudo apt install \.\/hello-forge-<version>-linux-<arch>\.deb/);
     assert.match(text, /sudo dnf install \.\/hello-forge-<version>-linux-<arch>\.rpm/);
     assert.match(text, /sudo snap install --dangerous \.\/hello-forge-<version>-linux-<arch>\.snap/);
-    assert.match(text, /\.tar\.gz/);
-    assert.match(text, /chmod \+x hello-forge-<version>-linux-<arch>\.AppImage/);
-    assert.match(text, /--appimage-extract-and-run/);
+    assert.match(text, /hello-forge-<version>-windows-<arch>\.exe/);
+    assert.match(text, /SmartScreen/);
   });
 
-  it('when the requirements are read, then they name GTK 4, glibc 2.39, libsoup 3 and glib-networking', () => {
+  it('when what forge can do beyond this app is read, then the examples point to the tag that has them', () => {
     const text = readme();
-    assert.match(text, /GTK 4/);
-    assert.match(text, /ubuntu-24\.04/);
-    assert.match(text, /glibc >= 2\.39/);
-    assert.match(text, /libsoup 3/);
-    assert.match(text, /glib-networking/);
-  });
-
-  it('when the settings are read, then Linux and macOS locations are given', () => {
-    const text = readme();
-    assert.ok(text.includes('~/.config/local.forge.hello_forge/settings.ini'));
-    assert.ok(text.includes('~/.cache/local.forge.hello_forge/lang'));
-    assert.ok(text.includes('~/Library/Preferences/local.forge.hello-forge.plist'));
-    assert.ok(text.includes('~/Library/Application Support/local.forge.hello-forge/lang'));
-  });
-
-  it('when the Windows section is read, then it says which file to pick, about the warning, and where the settings are', () => {
-    const text = readme();
-    assert.match(text, /## Install on Windows/);
-    for (const word of ['hello-forge-<version>-windows-<arch>.exe', 'hello-forge-<version>-windows-<arch>.msi', 'Just open', 'SmartScreen', '--target windows',
-      'HKEY_CURRENT_USER\\Software\\local.forge.hello-forge', '%LOCALAPPDATA%\\local.forge.hello-forge\\lang', 'hello-forge-<version>-windows-<arch>-pt-BR.exe']) assert.ok(text.includes(word), word);
-  });
-
-  it('when the sizes are read, then the stale 73 KB is gone and the CI numbers are there', () => {
-    const text = readme();
-    assert.ok(!/73 KB/.test(text), 'stale size');
-    assert.match(text, /131 KB/);
-    assert.match(text, /131,224 bytes/);
-    assert.match(text, /96,968 bytes/);
-    assert.match(text, /92,608 bytes/);
+    for (const path of ['tree/v0.5.0-rc.3/screens', 'tree/v0.5.0-rc.3/languages', 'blob/v0.5.0-rc.3/.github/workflows/release.yml']) assert.ok(text.includes(path), path);
   });
 
   it('when the native versions are mentioned, then all three link to their folders', () => {
@@ -123,13 +92,5 @@ describe('given the repository README', () => {
     assert.match(text, /\]\(native\/macos\)/);
     assert.match(text, /\]\(native\/linux\)/);
     assert.match(text, /\]\(native\/windows\)/);
-  });
-
-  it('when the language variants are read, then the README explains the pt-BR packages, their file names and the manifest', () => {
-    const text = readme();
-    assert.match(text, /## Language variants/);
-    for (const word of ['hello-forge-<version>-darwin-arm64-pt-BR.dmg', 'hello-forge-<version>-linux-<arch>-pt-BR.deb', 'dist-macos-pt-BR', 'variants', 'Olá, mundo!', 'no download']) {
-      assert.ok(text.includes(word), word);
-    }
   });
 });
