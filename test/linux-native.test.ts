@@ -54,7 +54,7 @@ describe('given the hand-written native Linux hello (C++ + GTK 4), read as text'
     const cpp = read('main.cpp');
     assert.match(cpp, /unknown option: .* \(see --help\)/);
     assert.match(cpp, /return 2;/);
-    assert.match(cpp, /g_application_run\(G_APPLICATION\(app\), 0, nullptr\)/);
+    assert.match(cpp, /g_application_run\(G_APPLICATION\(app\), 1, argv\)/);
     assert.ok(cpp.indexOf('"--greet"') < cpp.indexOf('gtk_application_new'), 'the CLI comes first');
   });
 

@@ -59,8 +59,8 @@ describe('given the comparison tables in the native READMEs', () => {
   it('when the binary sizes are written, then they are the ones measured in CI, both sides on the same runners', () => {
     for (const [system, sizes] of [
       ['linux', ['18,696', '18,640', '14,352', '10,224']],
-      ['macos', ['91,104', '100,864']],
-      ['windows', ['43,520', '34,816', '43,520', '35,840']],
+      ['macos', ['91,072', '100,912']],
+      ['windows', ['43,520', '36,352', '43,520', '36,864']],
     ] as const) {
       const text = read(`native/${system}/README.md`);
       for (const size of sizes) assert.ok(text.includes(`${size} bytes`), `${system}: ${size}`);

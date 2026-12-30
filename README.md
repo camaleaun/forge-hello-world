@@ -24,13 +24,15 @@ forge does more than this app uses. It is English only; the Windows `.exe` never
 
 | Program | forge | hand-written |
 |---|---|---|
-| macOS arm64 | 91,104 bytes (10% smaller) | 100,864 bytes (11% bigger) |
+| macOS arm64 | 91,072 bytes (10% smaller) | 100,912 bytes (11% bigger) |
 | Linux x86_64 | 18,696 bytes (0% bigger) | 18,640 bytes (0% smaller) |
 | Linux arm64 | 14,352 bytes (40% bigger) | 10,224 bytes (29% smaller) |
-| Windows x64 | 43,520 bytes (25% bigger) | 34,816 bytes (20% smaller) |
-| Windows arm64 | 43,520 bytes (21% bigger) | 35,840 bytes (18% smaller) |
+| Windows x64 | 43,520 bytes (20% bigger) | 36,352 bytes (16% smaller) |
+| Windows arm64 | 43,520 bytes (18% bigger) | 36,864 bytes (15% smaller) |
 
 The program only (not the package), measured in CI, both sides on the same runners. Details in each `native` README.
+
+The comparison is between programs that do the same things: [`test/parity.test.ts`](test/parity.test.ts) runs the forge app and the hand-written one of each system and expects the same output, the same window and controls, the same answer to keys (and, on Windows and Linux, the same pixels). The two differ only in the version number, the description and the identifier.
 
 ## Try it
 With a forge checkout next to this repository (`../forge`, or set `FORGE_HOME`):
@@ -95,7 +97,7 @@ The release workflow uses them automatically through `forge/scripts/macos-sign.s
 It needs a paid Apple Developer account. The app and the `.dmg` are signed with the hardened runtime, submitted to `notarytool` and stapled.
 
 ## Tests
-`npm test` runs the acceptance test (needs cmake, a forge checkout, and macOS, Windows with the Visual Studio C++ tools, or Linux with GTK 4), checks the native versions and the READMEs, and lints the workflows. The native Linux build test runs only on Linux with g++ and `libgtk-4-dev`; elsewhere it is skipped.
+`npm test` runs the acceptance test (needs cmake, a forge checkout, and macOS, Windows with the Visual Studio C++ tools, or Linux with GTK 4), compares the behaviour of the forge app with the hand-written one (on Linux it also needs xvfb, xdotool, imagemagick, x11-utils and dbus), checks the native versions and the READMEs, and lints the workflows. The native Linux build test runs only on Linux with g++ and `libgtk-4-dev`; elsewhere it is skipped.
 
 ## License
 MIT

@@ -1,8 +1,8 @@
 # The same hello, written by hand for macOS
 
 `main.swift` is the whole app: Swift + AppKit, no Xcode project, no dependencies. It does what `../../App.tsx` + `App.css` do:
-a window (320x120 at first, resizable) titled "Hello, forge", a label ("Press the button") and a "Greet" button that changes the label, a Quit menu (Cmd+Q),
-and the same command line (`--greet`, `--version`, `--help`, exit code 2 for unknown options) in the same binary.
+a window (320x120 at first, resizable) titled "Hello, forge", a label ("Press the button") and a "Greet" button that changes the label, Enter pressing the button, a Quit menu (Cmd+Q),
+and the same command line (`--greet`, `--version`, `--help`, exit code 2 for unknown options) in the same binary. [`../../test/parity.test.ts`](../../test/parity.test.ts) runs both versions and expects the same.
 
 ```sh
 native/macos/build.sh              # builds native/macos/build/hello-forge.app (needs macOS and swiftc)
@@ -14,8 +14,8 @@ open native/macos/build/hello-forge.app
 
 | | forge version | hand-written Swift |
 |---|---|---|
-| What you write | `../../App.tsx` (20 lines) + `../../App.css` (3 lines) | `main.swift` (76 lines) + `build.sh` (34 lines) that makes the `.app` |
-| Program, arm64 (CI, `macos-latest`) | 91,104 bytes (10% smaller) | 100,864 bytes (11% bigger) |
+| What you write | `../../App.tsx` (20 lines) + `../../App.css` (3 lines) | `main.swift` (77 lines) + `build.sh` (34 lines) that makes the `.app` |
+| Program, arm64 (CI, `macos-latest`) | 91,072 bytes (10% smaller) | 100,912 bytes (11% bigger) |
 | Same source also runs | in the browser preview (`forge start`), on Linux and Windows | macOS only |
 | Full AppKit access | no (the elements of forge) | yes |
 

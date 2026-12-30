@@ -39,6 +39,7 @@ static void on_activate(GtkApplication* app, gpointer) {
   GtkWidget* button = gtk_button_new_with_label("Greet");
   gtk_widget_set_size_request(button, 100, -1);
   gtk_widget_set_halign(button, GTK_ALIGN_START);
+  gtk_widget_add_css_class(button, "suggested-action");  // the look of the default button
   g_signal_connect(button, "clicked", G_CALLBACK(on_greet), label);
 
   GtkWidget* box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
@@ -63,12 +64,14 @@ static void on_activate(GtkApplication* app, gpointer) {
   const char* quit_keys[] = {"<Control>q", nullptr};
   gtk_application_set_accels_for_action(app, "app.quit", quit_keys);
 
+  gtk_window_set_default_widget(GTK_WINDOW(window), button);  // Enter presses it
   gtk_window_present(GTK_WINDOW(window));
 }
 
 int main(int argc, char** argv) {
   // --- CLI: same flags as the forge version, handled before GTK starts ---------------------------
-  if (argc > 1) {
+  // One -psn_ argument opens the window, as forge takes it.
+  if (argc > 1 && !(argc == 2 && std::strncmp(argv[1], "-psn_", 5) == 0)) {
     const char* first = argv[1];
     if (std::strcmp(first, "--greet") == 0) std::puts("Hello, world!");
     else if (std::strcmp(first, "--version") == 0) std::puts(kVersion);
@@ -82,8 +85,8 @@ int main(int argc, char** argv) {
 
   GtkApplication* app = gtk_application_new("local.native.hello_forge", G_APPLICATION_DEFAULT_FLAGS);
   g_signal_connect(app, "activate", G_CALLBACK(on_activate), nullptr);
-  // 0, nullptr: GApplication must not parse argv (the CLI above already did).
-  int status = g_application_run(G_APPLICATION(app), 0, nullptr);
+  // 1: GTK gets only the program name; the command line was already handled above.
+  int status = g_application_run(G_APPLICATION(app), 1, argv);
   g_object_unref(app);
   return status;
 }

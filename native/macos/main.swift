@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         label.font = .systemFont(ofSize: 15)
 
         let button = NSButton(title: "Greet", target: self, action: #selector(greet))
+        button.keyEquivalent = "\r"  // the default button: Enter presses it
         button.widthAnchor.constraint(equalToConstant: 100).isActive = true
 
         let stack = NSStackView(views: [label, button])
