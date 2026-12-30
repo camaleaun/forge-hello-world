@@ -20,7 +20,7 @@ The script builds for the machine it runs on: x64, or arm64 with the ARM64 C++ t
 
 | | forge version | hand-written C++ |
 |---|---|---|
-| What you write | `../../App.tsx` (21 lines) + `../../App.css` (3 lines) | `main.cpp` (141 lines) + `app.rc` + `app.manifest` (22 lines) + `build.ps1` (33 lines) |
+| What you write | `../../App.tsx` (20 lines) + `../../App.css` (3 lines) | `main.cpp` (141 lines) + `app.rc` + `app.manifest` (22 lines) + `build.ps1` (33 lines) |
 | `.exe`, x64 (CI, `windows-2025`) | 43,520 bytes (25% bigger) | 34,816 bytes (20% smaller) |
 | `.exe`, arm64 (CI, `windows-11-arm`) | 43,520 bytes (21% bigger) | 35,840 bytes (18% smaller) |
 | Same source also runs | on macOS, on Linux and in the browser preview (`forge start`) | Windows only |

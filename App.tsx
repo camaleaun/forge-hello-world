@@ -1,4 +1,3 @@
-import { state } from 'forge';
 import './App.css';
 
 const message = state('Press the button');
