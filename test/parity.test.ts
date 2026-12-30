@@ -151,7 +151,9 @@ describe('given the forge app and the hand-written one of this system', { skip }
       probe = join(work, 'mac-probe.dylib');
       run('clang', ['-dynamiclib', '-fobjc-arc', '-framework', 'Cocoa', '-o', probe, join(project, 'test/gui/mac-probe.m')]);
     });
-    const watch = (binary: string, args: string[] = []) => run(binary, args, { env: { ...process.env, DYLD_INSERT_LIBRARIES: probe }, timeout: 30_000 });
+    // macOS adds "Quit and Keep Windows" to the menu on its own, sometimes after the probe has already read it.
+    const watch = (binary: string, args: string[] = []) => run(binary, args, { env: { ...process.env, DYLD_INSERT_LIBRARIES: probe }, timeout: 30_000 })
+      .replace(/^menu "Quit and Keep Windows".*\n/m, '');
 
     it('when they open, then window, menu, controls, the Enter key and quitting on close are the same', () => {
       for (const args of [[], ['-psn_0']]) {
