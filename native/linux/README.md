@@ -24,8 +24,8 @@ sudo apt install g++ pkg-config libgtk-4-dev
 | | forge version | hand-written C++ |
 |---|---|---|
 | What you write | `../../App.tsx` (21 lines) + `../../App.css` (3 lines) | `main.cpp` (88 lines) + `build.sh` (17 lines) |
-| Program, x86_64 (CI, `ubuntu-24.04`) | 18,696 bytes | 14,544 bytes |
-| Program, arm64 (CI, `ubuntu-24.04-arm`) | 14,352 bytes | 10,224 bytes |
+| Program, x86_64 (CI, `ubuntu-24.04`) | 18,696 bytes (29% bigger) | 14,544 bytes (22% smaller) |
+| Program, arm64 (CI, `ubuntu-24.04-arm`) | 14,352 bytes (40% bigger) | 10,224 bytes (29% smaller) |
 | Same source also runs | on macOS, Windows and in the browser preview (`forge start`) | Linux only |
 | Packages | `.deb`, `.rpm`, `.snap` (and `.tar.gz`, AppImage) with desktop entry, AppStream data and icons | none: you get one binary |
 

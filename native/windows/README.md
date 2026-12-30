@@ -21,8 +21,8 @@ The script builds for the machine it runs on: x64, or arm64 with the ARM64 C++ t
 | | forge version | hand-written C++ |
 |---|---|---|
 | What you write | `../../App.tsx` (21 lines) + `../../App.css` (3 lines) | `main.cpp` (141 lines) + `app.rc` + `app.manifest` (22 lines) + `build.ps1` (33 lines) |
-| `.exe`, x64 (CI, `windows-2025`) | 57,344 bytes | 34,816 bytes |
-| `.exe`, arm64 (CI, `windows-11-arm`) | 58,880 bytes | 35,840 bytes |
+| `.exe`, x64 (CI, `windows-2025`) | 57,344 bytes (65% bigger) | 34,816 bytes (39% smaller) |
+| `.exe`, arm64 (CI, `windows-11-arm`) | 58,880 bytes (64% bigger) | 35,840 bytes (39% smaller) |
 | Same source also runs | on macOS, on Linux and in the browser preview (`forge start`) | Windows only |
 
 Both are built with the same compiler and linker parameters, the C runtime linked the same way, and both carry the app icon and the version information. Both are light only.

@@ -15,7 +15,7 @@ open native/macos/build/hello-forge.app
 | | forge version | hand-written Swift |
 |---|---|---|
 | What you write | `../../App.tsx` (21 lines) + `../../App.css` (3 lines) | `main.swift` (76 lines) + `build.sh` (34 lines) that makes the `.app` |
-| Program, arm64 (CI, `macos-latest`) | 91,104 bytes | 100,864 bytes |
+| Program, arm64 (CI, `macos-latest`) | 91,104 bytes (10% smaller) | 100,864 bytes (11% bigger) |
 | Same source also runs | in the browser preview (`forge start`), on Linux and Windows | macOS only |
 | Full AppKit access | no (the elements of forge) | yes |
 

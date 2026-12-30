@@ -94,3 +94,28 @@ describe('given the repository README', () => {
     assert.match(text, /\]\(native\/windows\)/);
   });
 });
+
+describe('given the size tables', () => {
+  const size = /^([\d,]+) bytes \((\d+)% (bigger|smaller)\)$/;
+  // Each cell against the other side: bigger is measured over the smaller one, smaller over the larger one.
+  const expected = (mine: number, other: number) => (mine > other
+    ? { percent: Math.round((100 * (mine - other)) / other), word: 'bigger' }
+    : { percent: Math.round((100 * (other - mine)) / other), word: 'smaller' });
+
+  for (const [file, rows] of [['README.md', 5], ['native/linux/README.md', 2], ['native/macos/README.md', 1], ['native/windows/README.md', 2]] as const) {
+    it(`when ${file} is read, then every size says the percentage against the other side`, () => {
+      const table = read(file).split('\n').filter((line) => line.startsWith('|') && line.includes(' bytes'));
+      assert.equal(table.length, rows);
+      for (const line of table) {
+        const cells = line.split('|').map((cell) => cell.trim()).filter((cell) => cell.includes(' bytes'));
+        assert.equal(cells.length, 2, line);
+        const values = cells.map((cell) => {
+          const match = size.exec(cell);
+          assert.ok(match, cell);
+          return { bytes: Number(match[1].replaceAll(',', '')), percent: Number(match[2]), word: match[3] };
+        });
+        values.forEach((value, i) => assert.deepEqual({ percent: value.percent, word: value.word }, expected(value.bytes, values[1 - i].bytes), line));
+      }
+    });
+  }
+});
