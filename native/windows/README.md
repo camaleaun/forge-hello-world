@@ -27,7 +27,7 @@ The script builds for the machine it runs on: x64, or arm64 with the ARM64 C++ t
 
 Both are built with the same compiler and linker parameters, the C runtime linked the same way, and both carry the app icon and the version information. Both are light only.
 
-forge's program is still about 22 KB bigger. The linker map of the x64 build shows where that is: `win_ui.obj`, forge's generic window code, about 15 KB; `ui_windows.obj`, the code generated from `App.tsx` and `App.css`, about 2.7 KB; `undname.obj`, the C++ name undecorator of the statically linked vcruntime, about 3.5 KB; and C++ allocation and exception support, about 2 KB. The resources (`app.res`, about 11 KB: icon, version information, manifest) are part of both programs.
+forge's x64 program is still 22 KB bigger. The linker maps of both (CI, `windows-2025`; 55,188 against 32,104 bytes of sections) show where: forge's own objects (`win_ui.obj`, the generic window code, 15.3 KB; `ui_windows.obj`, generated from `App.tsx` and `App.css`, 2.7 KB; command line and console, 0.9 KB) add up to 18.8 KB against 2.5 KB for `main.obj`; C++ allocation and exception objects (`throw_bad_alloc`, `xthrow`), about 2 KB, are only in forge's; the rest is spread over small runtime objects and imports. The resources (`app.res`: icon, version information, manifest; 10.8 against 10.5 KB) and the runtime's name undecorator (`undname.obj`, 3.5 KB), `memcpy`, `memset` and startup code are in both.
 
 ## What Windows makes you do by hand
 - **One `.exe` for the window and the command line.** Windows marks a program as either "console" or "GUI". This one is a GUI program, so no black console window opens with it; when it gets an argument it borrows the console of the terminal that called it (`AttachConsole`).

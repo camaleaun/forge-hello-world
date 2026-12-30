@@ -58,7 +58,7 @@ describe('given the comparison tables in the native READMEs', () => {
 
   it('when the binary sizes are written, then they are the ones measured in CI, both sides on the same runners', () => {
     for (const [system, sizes] of [
-      ['linux', ['18,696', '14,544', '14,352', '10,224']],
+      ['linux', ['18,696', '18,640', '14,352', '10,224']],
       ['macos', ['91,104', '100,864']],
       ['windows', ['57,344', '34,816', '58,880', '35,840']],
     ] as const) {
