@@ -3,7 +3,7 @@
 `main.cpp` is the whole app: C++20 + GTK 4, no build system, no dependencies besides GTK. It is the twin of [`../macos/main.swift`](../macos/README.md) and does what `../../App.tsx` + `App.css` do
 (without forge): a window (320x120 at first, resizable, 320x120 minimum) titled "Hello, forge", a label ("Press the button") and a "Greet" button that changes the label,
 Ctrl+Q to quit, and the same command line (`--greet`, `--version`, `--help`, exit code 2 for unknown options) in the same binary.
-The command line is handled before GTK starts, and the text colour is left to the theme, so dark mode works.
+The command line is handled before GTK starts. Like the forge version of this app it asks GTK for the light theme.
 
 ```sh
 native/linux/build.sh              # builds native/linux/build/hello-forge
@@ -23,7 +23,7 @@ sudo apt install g++ pkg-config libgtk-4-dev
 
 | | forge version | hand-written C++ |
 |---|---|---|
-| What you write | `../../App.tsx` (21 lines) + `../../App.css` (3 lines) | `main.cpp` (88 lines) + `build.sh` (17 lines) |
+| What you write | `../../App.tsx` (21 lines) + `../../App.css` (3 lines) | `main.cpp` (89 lines) + `build.sh` (17 lines) |
 | Program, x86_64 (CI, `ubuntu-24.04`) | 18,696 bytes (29% bigger) | 14,544 bytes (22% smaller) |
 | Program, arm64 (CI, `ubuntu-24.04-arm`) | 14,352 bytes (40% bigger) | 10,224 bytes (29% smaller) |
 | Same source also runs | on macOS, Windows and in the browser preview (`forge start`) | Linux only |

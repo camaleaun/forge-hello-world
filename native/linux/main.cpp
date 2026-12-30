@@ -19,7 +19,8 @@ static void on_greet(GtkButton*, gpointer label) { gtk_label_set_text(GTK_LABEL(
 static void on_quit(GSimpleAction*, GVariant*, gpointer app) { g_application_quit(G_APPLICATION(app)); }
 
 static void on_activate(GtkApplication* app, gpointer) {
-  // The label size comes from CSS; the text colour is left to the theme, so dark mode just works.
+  // Always light, like the forge version. The label size comes from CSS; the colours come from the theme.
+  g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", FALSE, nullptr);
   GtkCssProvider* css = gtk_css_provider_new();
   const char* style = ".message { font-size: 15px; }";
 #if GTK_CHECK_VERSION(4, 12, 0)

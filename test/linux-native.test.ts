@@ -97,6 +97,11 @@ describe('given the hand-written native Linux hello (C++ + GTK 4), read as text'
     for (const flag of ['-std=c++20', '-Os', '-DNDEBUG', '-fno-exceptions', '-fno-rtti', '-ffunction-sections', '-fdata-sections', '-fvisibility=hidden', '-Wl,--gc-sections,--as-needed', '-s']) assert.ok(sh.includes(` ${flag} `), flag);
   });
 
+  it('when main.cpp is read, then it is always light, as the forge version of this app', () => {
+    assert.ok(read('main.cpp').includes('"gtk-application-prefer-dark-theme", FALSE'));
+    assert.doesNotMatch(read('main.cpp') + read('README.md'), /dark mode (just )?works/);
+  });
+
   it('when build.sh links, then it aligns segments to 4 KB pages like forge (aarch64 linkers pad to 64 KB otherwise)', () => {
     const sh = read('build.sh');
     assert.match(sh, /-Wl,-z,max-page-size=4096/);
