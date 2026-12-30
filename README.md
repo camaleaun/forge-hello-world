@@ -44,7 +44,7 @@ build\out\hello-forge.exe --greet | Out-Host   # Hello, world!
 build\out\hello-forge.exe                      # the window
 ```
 
-The macOS binary is about 131 KB (131,224 bytes in CI) and the Linux one 96,968 bytes on x86_64 and 92,608 bytes on arm64 (CI), all with the language support. 0.4.0 turns the app into two screens (a language dialog, then the greeting) with default and cancel buttons, which cost only 368 bytes on macOS, 96 on Linux x86_64 and 64 on arm64 over 0.3.0 (the generated code has no navigation unless the app uses it). The Windows program is 325,632 bytes on x86_64, C runtime included, so it needs nothing else installed. Add `-DFORGE_UNIVERSAL=ON` to the configure step for an arm64 + x86_64 macOS build.
+The macOS binary is about 131 KB (131,224 bytes in CI) and the Linux one 96,968 bytes on x86_64 and 92,608 bytes on arm64 (CI), all with the language support. 0.4.0 turns the app into two screens (a language dialog, then the greeting) with default and cancel buttons, which cost only 368 bytes on macOS, 96 on Linux x86_64 and 64 on arm64 over 0.3.0 (the generated code has no navigation unless the app uses it). The Windows program is 242,176 bytes on x86_64 (0.5.0-rc.1), its installer included, and needs nothing else installed on Windows 10 or later. Add `-DFORGE_UNIVERSAL=ON` to the configure step for an arm64 + x86_64 macOS build.
 `.forge-ref` pins the forge commit that CI and releases use.
 
 ## Install on Linux
@@ -91,7 +91,7 @@ Version 0.2.0-rc.2 renames the app. `hello-forge.app` is a different app from `h
 
 ## Languages
 
-The app is written in English and has one translation, `languages/pt-BR.lang` (one `English<TAB>translation` per line). The window has a language dropdown, and on macOS and Windows also a Language menu (`"forge": { "i18n": { "menu": true } }` in `package.json`) to change it at any time; the choice is remembered. The app itself carries only English: each release also publishes the language pack (`hello-forge-<version>-pt-BR.lang`) and the app downloads the one it needs on first use, then keeps it in its cache. Offline, it stays in English.
+The app is written in English and has one translation, `languages/pt-BR.lang` (one `English<TAB>translation` per line). The window has a language dropdown, and also a Language menu (`"forge": { "i18n": { "menu": true } }` in `package.json`) to change it at any time; the choice is remembered. The app itself carries only English: each release also publishes the language pack (`hello-forge-<version>-pt-BR.lang`) and the app downloads the one it needs on first use, then keeps it in its cache. Offline, it stays in English.
 
 To turn downloads off, set `"forge": { "i18n": { "download": false } }` in `package.json`. The command line takes `--locale pt-BR` (cache only, no network).
 
