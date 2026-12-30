@@ -211,7 +211,7 @@ jobs:
         run: |
           $exe = Get-Item dist/*.exe
           "$($exe.Name): $($exe.Length) bytes"
-          if ($exe.Length -gt 250KB) { throw 'the .exe is bigger than 250 KB' }
+          if ($exe.Length -gt 64KB) { throw 'the .exe is bigger than 64 KB' }
           $version = (& $exe.FullName --version | Out-String).Trim()
           $greeting = (& $exe.FullName --greet | Out-String).Trim()
           if ($version -ne $env:VERSION -or $greeting -ne 'Hello, world!') { throw "wrong output: $version, $greeting" }
