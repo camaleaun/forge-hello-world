@@ -21,13 +21,13 @@ The script builds for the machine it runs on: x64, or arm64 with the ARM64 C++ t
 | | forge version | hand-written C++ |
 |---|---|---|
 | What you write | `../../App.tsx` (21 lines) + `../../App.css` (3 lines) | `main.cpp` (141 lines) + `app.rc` + `app.manifest` (22 lines) + `build.ps1` (33 lines) |
-| `.exe`, x64 (CI, `windows-2025`) | 57,344 bytes (65% bigger) | 34,816 bytes (39% smaller) |
-| `.exe`, arm64 (CI, `windows-11-arm`) | 58,880 bytes (64% bigger) | 35,840 bytes (39% smaller) |
+| `.exe`, x64 (CI, `windows-2025`) | 43,520 bytes (25% bigger) | 34,816 bytes (20% smaller) |
+| `.exe`, arm64 (CI, `windows-11-arm`) | 43,520 bytes (21% bigger) | 35,840 bytes (18% smaller) |
 | Same source also runs | on macOS, on Linux and in the browser preview (`forge start`) | Windows only |
 
 Both are built with the same compiler and linker parameters, the C runtime linked the same way, and both carry the app icon and the version information. Both are light only.
 
-forge's x64 program is still 22 KB bigger. The linker maps of both (CI, `windows-2025`; 55,188 against 32,104 bytes of sections) show where: forge's own objects (`win_ui.obj`, the generic window code, 15.3 KB; `ui_windows.obj`, generated from `App.tsx` and `App.css`, 2.7 KB; command line and console, 0.9 KB) add up to 18.8 KB against 2.5 KB for `main.obj`; C++ allocation and exception objects (`throw_bad_alloc`, `xthrow`), about 2 KB, are only in forge's; the rest is spread over small runtime objects and imports. The resources (`app.res`: icon, version information, manifest; 10.8 against 10.5 KB) and the runtime's name undecorator (`undname.obj`, 3.5 KB), `memcpy`, `memset` and startup code are in both.
+forge's program is still bigger: about 9 KB on x64 and 8 KB on arm64. Most of it is forge's generic window code, which lays out whatever the app declares, where the hand-written program places two controls by hand. It was 22 KB before forge stopped using the C++ standard library in apps like this one and started to compile only the features an app uses.
 
 ## What Windows makes you do by hand
 - **One `.exe` for the window and the command line.** Windows marks a program as either "console" or "GUI". This one is a GUI program, so no black console window opens with it; when it gets an argument it borrows the console of the terminal that called it (`AttachConsole`).

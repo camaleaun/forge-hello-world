@@ -27,8 +27,8 @@ forge does more than this app uses. It is English only; the Windows `.exe` never
 | macOS arm64 | 91,104 bytes (10% smaller) | 100,864 bytes (11% bigger) |
 | Linux x86_64 | 18,696 bytes (0% bigger) | 18,640 bytes (0% smaller) |
 | Linux arm64 | 14,352 bytes (40% bigger) | 10,224 bytes (29% smaller) |
-| Windows x64 | 57,344 bytes (65% bigger) | 34,816 bytes (39% smaller) |
-| Windows arm64 | 58,880 bytes (64% bigger) | 35,840 bytes (39% smaller) |
+| Windows x64 | 43,520 bytes (25% bigger) | 34,816 bytes (20% smaller) |
+| Windows arm64 | 43,520 bytes (21% bigger) | 35,840 bytes (18% smaller) |
 
 The program only (not the package), measured in CI, both sides on the same runners. Details in each `native` README.
 
