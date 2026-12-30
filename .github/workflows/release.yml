@@ -112,7 +112,7 @@ jobs:
         env:
           FORGE_HOME: ${{ github.workspace }}/forge
       # Build, sign (optional), package and upload the dist artifact. Without signing inputs the app is signed ad-hoc.
-      - uses: camaleaun/forge-action@34c7f2455e1fc1aa0baa4a7c5193e4b0d6cd16da
+      - uses: camaleaun/forge-action@8b6f80196b40faad1e337b9d5b9aa0780abc3e74
         with:
           target: ${{ matrix.target }}
           artifact-name: ${{ matrix.artifact }}
@@ -173,9 +173,9 @@ jobs:
           linux="deb,rpm,snap,appimage,tar.gz"
           if [ "$SNAP_REQUIRED" = "false" ]; then linux="deb,rpm,appimage,tar.gz"; fi
           node scripts/check-manifest.mjs latest.json dist --variant pt-BR \
-            --expect "darwin-arm64:dmg,zip;linux-x86_64:${linux};linux-arm64:${linux};windows-x86_64:zip,msi,exe;windows-arm64:zip,msi,exe"
+            --expect "darwin-arm64:dmg,zip;linux-x86_64:${linux};linux-arm64:${linux};windows-x86_64:msi,exe;windows-arm64:msi,exe"
           for arch in x86_64 arm64; do
-            for kind in zip msi exe; do test -f "dist/hello-forge-${VERSION}-windows-${arch}.${kind}"; done
+            for kind in msi exe; do test -f "dist/hello-forge-${VERSION}-windows-${arch}.${kind}"; done
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -252,7 +252,7 @@ jobs:
             if ldd "$(command -v hello-forge)" | grep -q soup; then echo "the variant links libsoup" >&2; exit 1; fi
           '
 
-  # The same on Windows: the installers for the current user (.exe) and for the machine (.msi).
+  # The same on Windows: the program that installs itself for the current user (.exe) and the installer for the machine (.msi).
   packages-windows:
     needs: [check, build]
     strategy:
@@ -271,7 +271,7 @@ jobs:
         with:
           name: dist-windows-${{ matrix.arch }}-pt-BR
           path: dist-pt-BR
-      - name: Install, run and remove both installers of both sets
+      - name: Install, run and remove the .exe and the .msi of both sets
         shell: pwsh
         env:
           VERSION: ${{ needs.check.outputs.version }}
@@ -291,16 +291,19 @@ jobs:
           $user = "$env:LOCALAPPDATA/Programs/hello-forge"
           $machine = "$env:ProgramFiles/hello-forge"
           foreach ($set in @(@('dist', 'Hello, world!'), @('dist-pt-BR', 'Olá, mundo!'))) {
-            Invoke-Setup (Get-Item "$($set[0])/*.exe").FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+            $exe = Get-Item "$($set[0])/*.exe"
+            "$($exe.Name): $($exe.Length) bytes"
+            if ($exe.Length -gt 250KB) { throw 'the .exe is bigger than 250 KB' }
+            Invoke-Setup $exe.FullName @('--forge-install', '--quiet')
             Test-App "$user/hello-forge.exe" $set[1]
-            Invoke-Setup "$user/unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+            Invoke-Setup "$user/hello-forge.exe" @('--forge-uninstall', '--quiet')
             $msi = (Get-Item "$($set[0])/*.msi").FullName
             Invoke-Setup msiexec.exe @('/i', $msi, '/qn', '/norestart')
             Test-App "$machine/hello-forge.exe" $set[1]
             Invoke-Setup msiexec.exe @('/x', $msi, '/qn', '/norestart')
           }
           Start-Sleep 3
-          if ((Test-Path "$user/hello-forge.exe") -or (Test-Path $machine)) { throw 'something stayed behind' }
+          if ((Test-Path $user) -or (Test-Path $machine) -or (Test-Path "$([IO.Path]::GetTempPath())/hello-forge-uninstall-*")) { throw 'something stayed behind' }
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -312,7 +315,7 @@ jobs:
       # The release command needs a repository to run in.
       - uses: actions/checkout@v4
       # The same commit as the build action above.
-      - uses: camaleaun/forge-action/publish@34c7f2455e1fc1aa0baa4a7c5193e4b0d6cd16da
+      - uses: camaleaun/forge-action/publish@8b6f80196b40faad1e337b9d5b9aa0780abc3e74
         with:
           forge-ref: ${{ needs.check.outputs.forge-ref }}
           pattern: dist-*

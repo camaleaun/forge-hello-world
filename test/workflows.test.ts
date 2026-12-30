@@ -131,7 +131,7 @@ describe('given the repository workflows', () => {
     assert.match(packages, /windows-2025, arch: x86_64/);
     assert.match(packages, /windows-11-arm, arch: arm64/);
     assert.match(packages, /name: dist-windows-\$\{\{ matrix\.arch \}\}-pt-BR\n\s+path: dist-pt-BR/);
-    for (const word of ['/VERYSILENT', "'/i'", "'/x'", 'unins000.exe', '--version', '--greet', "'Olá, mundo!'", "'Hello, world!'", 'FORGE_I18N_BASE_URL: http://127.0.0.1:9/']) assert.ok(packages.includes(word), word);
+    for (const word of ['--forge-install', '--forge-uninstall', '250KB', "'/i'", "'/x'", '--version', '--greet', "'Olá, mundo!'", "'Hello, world!'", 'FORGE_I18N_BASE_URL: http://127.0.0.1:9/']) assert.ok(packages.includes(word), word);
   });
 
   it('when the manifest job is read, then it validates variants with scripts/check-manifest.mjs against the merged files', () => {
@@ -166,7 +166,7 @@ describe('given the repository workflows', () => {
     assert.match(manifest, /pattern: dist-\*/);
     assert.match(manifest, /forge\/bin\/forge manifest --dir dist --tag/);
     assert.match(manifest, /sha256sum/, 'the .lang packs of the three builds must be byte-identical');
-    for (const key of ['darwin-arm64', 'linux-x86_64', 'linux-arm64', 'windows-x86_64:zip,msi,exe', 'windows-arm64:zip,msi,exe']) assert.ok(manifest.includes(key), key);
+    for (const key of ['darwin-arm64', 'linux-x86_64', 'linux-arm64', 'windows-x86_64:msi,exe', 'windows-arm64:msi,exe']) assert.ok(manifest.includes(key), key);
   });
 
   it('when release.yml publishes, then there is one publish job, only on v* tags, with a checkout and the dist-* artifacts', () => {
