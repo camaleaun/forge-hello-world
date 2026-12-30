@@ -112,12 +112,14 @@ jobs:
         env:
           FORGE_HOME: ${{ github.workspace }}/forge
       # Build, sign (optional), package and upload the dist artifact. Without signing inputs the app is signed ad-hoc.
-      - uses: camaleaun/forge-action@8b6f80196b40faad1e337b9d5b9aa0780abc3e74
+      - uses: camaleaun/forge-action@f8e7c41bdb0ee4fa16989d7406a82ec901f6de72
         with:
           target: ${{ matrix.target }}
           artifact-name: ${{ matrix.artifact }}
           locale: ${{ matrix.locale }}
           snap-required: ${{ env.SNAP_REQUIRED }}
+          appimage: 'true'
+          msi: 'true'
           forge-ref: ${{ needs.check.outputs.forge-ref }}
           macos-certificate-p12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
           macos-certificate-password: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -315,7 +317,7 @@ jobs:
       # The release command needs a repository to run in.
       - uses: actions/checkout@v4
       # The same commit as the build action above.
-      - uses: camaleaun/forge-action/publish@8b6f80196b40faad1e337b9d5b9aa0780abc3e74
+      - uses: camaleaun/forge-action/publish@f8e7c41bdb0ee4fa16989d7406a82ec901f6de72
         with:
           forge-ref: ${{ needs.check.outputs.forge-ref }}
           pattern: dist-*

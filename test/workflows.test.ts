@@ -188,3 +188,12 @@ describe('given the repository workflows', () => {
     assert.ok(!text.includes('macos-dmg.sh'), 'the DMG is built by the action');
   });
 });
+
+describe('given the action no longer builds the AppImage and the .msi unless asked', () => {
+  it('when release.yml is read, then it asks for both, since this app ships them', () => {
+    const text = readFileSync('.github/workflows/release.yml', 'utf8');
+    const step = text.slice(text.indexOf('camaleaun/forge-action@'), text.indexOf('  manifest:'));
+    assert.match(step, /\n {10}appimage: 'true'\n/);
+    assert.match(step, /\n {10}msi: 'true'\n/);
+  });
+});
