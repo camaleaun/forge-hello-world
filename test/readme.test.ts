@@ -60,7 +60,7 @@ describe('given the comparison tables in the native READMEs', () => {
     for (const [system, sizes] of [
       ['linux', ['18,696', '18,640', '14,352', '10,224']],
       ['macos', ['91,072', '100,912']],
-      ['windows', ['43,520', '36,352', '43,520', '36,864']],
+      ['windows', ['36,352', '36,864']],
     ] as const) {
       const text = read(`native/${system}/README.md`);
       for (const size of sizes) assert.ok(text.includes(`${size} bytes`), `${system}: ${size}`);

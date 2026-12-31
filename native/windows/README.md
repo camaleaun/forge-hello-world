@@ -21,13 +21,13 @@ The script builds for the machine it runs on: x64, or arm64 with the ARM64 C++ t
 | | forge version | hand-written C++ |
 |---|---|---|
 | What you write | `../../App.tsx` (20 lines) + `../../App.css` (3 lines) | `main.cpp` (185 lines) + `app.rc` + `app.manifest` (28 lines) + `build.ps1` (33 lines) |
-| `.exe`, x64 (CI, `windows-2025`) | 43,520 bytes (20% bigger) | 36,352 bytes (16% smaller) |
-| `.exe`, arm64 (CI, `windows-11-arm`) | 43,520 bytes (18% bigger) | 36,864 bytes (15% smaller) |
+| `.exe`, x64 (CI, `windows-2025`) | 36,352 bytes (0% bigger) | 36,352 bytes (0% smaller) |
+| `.exe`, arm64 (CI, `windows-11-arm`) | 36,864 bytes (0% bigger) | 36,864 bytes (0% smaller) |
 | Same source also runs | on macOS, on Linux and in the browser preview (`forge start`) | Windows only |
 
 Both are built with the same compiler and linker parameters, the C runtime linked the same way, and both carry the app icon and the version information. Both are light only.
 
-forge's program is still bigger: about 7 KB on x64 and 6.5 KB on arm64. Most of it is forge's generic window code, which lays out whatever the app declares, where the hand-written program places its two controls itself. It was 22 KB before forge stopped using the C++ standard library in apps like this one and started to compile only the features an app uses.
+forge's program is the same size. It was about 7 KB bigger while forge had a generic window engine that laid out whatever the app declares; now forge writes the window of each app, as the hand-written program does, and only what the app uses is in it.
 
 ## What Windows makes you do by hand
 - **One `.exe` for the window and the command line.** Windows marks a program as either "console" or "GUI". This one is a GUI program, so no black console window opens with it; when it gets an argument it borrows the console of the terminal that called it (`AttachConsole`).
