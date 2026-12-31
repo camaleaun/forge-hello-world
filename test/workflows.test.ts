@@ -20,6 +20,13 @@ describe('given the repository workflows', () => {
   });
 
   const release = () => readFileSync('.github/workflows/release.yml', 'utf8');
+
+  it('when the Linux build of a release tests the app, then it has every package the CI tests with', () => {
+    const packages = (path: string) => /apt-get install -y --no-install-recommends ((?:[^\n]*\\\n)*[^\n]*)/.exec(readFileSync(path, 'utf8'))![1].split(/[\s\\]+/).filter(Boolean);
+    assert.ok(packages('.github/workflows/ci.yml').includes('xdotool'), 'the whole CI list is read, both of its lines');
+    const installed = packages('.github/workflows/release.yml');
+    assert.deepEqual(packages('.github/workflows/ci.yml').filter((name) => !installed.includes(name)), []);
+  });
   // The text of one top-level job (from "  name:" to the next job).
   const job = (name: string) => {
     const match = release().match(new RegExp(`^  ${name}:\\n([\\s\\S]*?)(?=^  [a-z-]+:\\n|(?![\\s\\S]))`, 'm'));

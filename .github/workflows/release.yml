@@ -80,7 +80,7 @@ jobs:
         if: matrix.target == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake g++ pkg-config libgtk-4-dev rpm
+          sudo apt-get install -y --no-install-recommends cmake g++ pkg-config libgtk-4-dev rpm desktop-file-utils xvfb xdotool imagemagick dbus-x11 x11-utils
       - name: Test
         run: npm test
         env:
