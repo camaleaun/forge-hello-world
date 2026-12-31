@@ -27,8 +27,8 @@ describe('given the app sources', () => {
     assert.doesNotMatch(css, /color|background/);
   });
 
-  it('when package.json is read, then the app leaves out the setup and dark mode, and has no translation settings', () => {
-    assert.deepEqual(JSON.parse(read('package.json')).forge, { install: false, darkMode: false });
+  it('when package.json is read, then the app leaves out the setup and dark mode, packs the Windows download with UPX, and has no translation settings', () => {
+    assert.deepEqual(JSON.parse(read('package.json')).forge, { install: false, darkMode: false, windows: { compress: 'upx' } });
   });
 });
 
@@ -56,6 +56,15 @@ describe('given the sources generated for each target', () => {
     assert.ok(cmake.includes(`CPACK_PACKAGE_FILE_NAME "hello-forge-${version}-linux-\${FORGE_ARCH}\${FORGE_VARIANT_SUFFIX}"`));
     assert.doesNotMatch(cmake, /soup/);
     assert.doesNotMatch(readFileSync(join(out.linux, 'ui_linux.cpp'), 'utf8'), /color-scheme/);
+  });
+
+  it('when the Windows one is read, then the hand-written build downloads the same UPX, checks the same SHA-256 and packs with the same parameters', () => {
+    const cmake = readFileSync(join(out.windows, 'CMakeLists.txt'), 'utf8');
+    const pinned = /forge_upx\(FORGE_UPX_PROGRAM\s+"([^"]+)"\s+"([0-9a-f]{64})"\)/.exec(cmake);
+    const flags = /COMMAND "\$\{FORGE_UPX_PROGRAM\}" (--best .*?) -o /.exec(cmake);
+    assert.ok(pinned && flags, 'forge packs with UPX');
+    const ps1 = read('native/windows/build.ps1');
+    for (const part of [`'${pinned[1]}'`, `'${pinned[2]}'`, ` ${flags[1]} -o `]) assert.ok(ps1.includes(part), part);
   });
 
   it('when the icons are compared, then the hand-written macOS and Windows apps carry the same files', () => {

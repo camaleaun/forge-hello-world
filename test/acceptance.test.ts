@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { upxHeader } from './upx.ts';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const forgeHome = process.env.FORGE_HOME ?? fileURLToPath(new URL('../../forge', import.meta.url));
@@ -55,6 +56,26 @@ describe('given the hello-world sources and a forge checkout', { skip: !canBuild
 
   it('when it runs with an option it does not have, then the exit code is 2', () => {
     for (const option of ['--nope', '--forge-install']) assert.equal(run(option).status, 2, option);
+  });
+
+  // On Windows the file that is downloaded is the program packed by UPX; the other systems download packages.
+  describe('and the Windows release file', { skip: !isWindows && 'UPX packs only Windows programs' }, () => {
+    const release = () => join(work, `build/hello-forge-${version}-windows-${process.arch === 'arm64' ? 'arm64' : 'x86_64'}.exe`);
+
+    it('when it is read, then UPX 5.3.1 packed it with LZMA and it is smaller than the program', () => {
+      assert.equal(upxHeader(binary), null);
+      assert.deepEqual([upxHeader(release())?.version, upxHeader(release())?.method], ['5.31', 14]);
+      console.log(`# hello-forge release file size: ${statSync(release()).size} bytes`);
+      assert.ok(statSync(release()).size < statSync(binary).size);
+    });
+
+    it('when it runs the commands, then it prints and exits as the program does', () => {
+      for (const args of [['--greet'], ['--version'], ['--help'], ['--nope'], ['--forge-install', '--quiet']]) {
+        const [plain, packed] = [run(...args), spawnSync(release(), args, { encoding: 'utf8' })];
+        assert.deepEqual([packed.stdout, packed.stderr, packed.status], [plain.stdout, plain.stderr, plain.status], args.join(' '));
+      }
+      assert.equal(spawnSync(release(), ['--version'], { encoding: 'utf8' }).stdout, `${version}\n`);
+    });
   });
 
   it('when the binary size is measured, then it is under the limit of its system', () => {

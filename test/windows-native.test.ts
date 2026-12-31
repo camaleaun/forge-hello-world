@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { upxHeader } from './upx.ts';
 
 const dir = fileURLToPath(new URL('../native/windows/', import.meta.url));
 const buildScript = join(dir, 'build.ps1');
@@ -104,9 +105,23 @@ describe('given the native Windows hello and a Windows machine with the Visual S
   });
   after(() => rmSync(out, { recursive: true, force: true }));
 
-  it('when built into a folder with spaces, then hello-forge.exe is the only file there', () => {
-    assert.deepEqual(readdirSync(out), ['hello-forge.exe']);
-    console.log(`# native windows hello-forge binary size: ${statSync(binary).size} bytes`);
+  it('when built into a folder with spaces, then the program and the program packed by UPX are the only files there', () => {
+    assert.deepEqual(readdirSync(out).sort(), ['hello-forge-upx.exe', 'hello-forge.exe']);
+    console.log(`# native windows hello-forge binary size: ${statSync(binary).size} bytes, ${statSync(join(out, 'hello-forge-upx.exe')).size} with UPX`);
+  });
+
+  it('when the packed one is read, then UPX 5.3.1 packed it with LZMA and it is smaller', () => {
+    const packed = join(out, 'hello-forge-upx.exe');
+    assert.equal(upxHeader(binary), null);
+    assert.deepEqual([upxHeader(packed)?.version, upxHeader(packed)?.method], ['5.31', 14]);
+    assert.ok(statSync(packed).size < statSync(binary).size);
+  });
+
+  it('when the packed one runs the commands, then it prints and exits as the program', () => {
+    for (const args of [['--greet'], ['--version'], ['--help'], ['--nope']]) {
+      const [plain, packed] = [run(...args), spawnSync(join(out, 'hello-forge-upx.exe'), args, { encoding: 'utf8' })];
+      assert.deepEqual([packed.stdout, packed.stderr, packed.status], [plain.stdout, plain.stderr, plain.status], args.join(' '));
+    }
   });
 
   it('when built, then nothing is printed on stderr', () => {

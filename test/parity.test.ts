@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { upxHeader } from './upx.ts';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const forgeHome = process.env.FORGE_HOME ?? fileURLToPath(new URL('../../forge', import.meta.url));
@@ -19,6 +20,7 @@ const canBuild = has('cmake', '--version') && (isMac ? has('swiftc', '--version'
   : isLinux && has('pkg-config', '--exists', 'gtk4') && ['xvfb-run', 'xdotool', 'import', 'xprop', 'dbus-run-session'].every((tool) => has('which', tool)));
 const skip = !canBuild && !process.env.CI && 'needs cmake and the tools of this system (on Linux also xvfb, xdotool, imagemagick, x11-utils and dbus)';
 const read = (file: string) => readFileSync(join(project, file), 'utf8');
+const version: string = JSON.parse(read('package.json')).version;
 
 function run(command: string, args: string[], options: { cwd?: string; env?: NodeJS.ProcessEnv; timeout?: number } = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', timeout: 120_000, ...options });
@@ -29,6 +31,9 @@ function run(command: string, args: string[], options: { cwd?: string; env?: Nod
 let work = '';
 let forge = '';
 let native = '';
+// Windows only: the two as they are downloaded, packed by UPX.
+let forgePacked = '';
+let nativePacked = '';
 
 function build() {
   work = mkdtempSync(join(tmpdir(), 'hello-parity-'));
@@ -43,6 +48,8 @@ function build() {
   forge = join(work, 'build', isWindows ? 'hello-forge.exe' : isLinux ? 'hello-forge' : app);
   // PARITY_BINARY: another program to hold against the forge one (an experiment).
   native = process.env.PARITY_BINARY ?? join(out, isWindows ? 'hello-forge.exe' : isLinux ? 'hello-forge' : app);
+  forgePacked = join(work, 'build', `hello-forge-${version}-windows-${process.arch === 'arm64' ? 'arm64' : 'x86_64'}.exe`);
+  nativePacked = join(out, 'hello-forge-upx.exe');
   if (isMac) run('codesign', ['--force', '--deep', '-s', '-', join(work, 'build/hello-forge.app')]);
 }
 
@@ -61,6 +68,7 @@ describe('given the forge app and the hand-written one of this system', { skip }
 
   describe('and on Windows', { skip: !isWindows && 'Windows only' }, () => {
     let probe = '';
+    let host = '';
     before(() => {
       const vs = run(vswhere, ['-latest', '-products', '*', '-property', 'installationPath']).trim();
       const vcvars = join(vs, 'VC/Auxiliary/Build', process.arch === 'arm64' ? 'vcvarsarm64.bat' : 'vcvars64.bat');
@@ -68,60 +76,96 @@ describe('given the forge app and the hand-written one of this system', { skip }
       const env = { ...process.env, PATH: `${join(vswhere, '..')};${process.env.PATH}`, HF_VCVARS: vcvars, HF_SRC: join(project, 'test/gui/win-probe.cpp') };
       const result = spawnSync('cmd.exe', ['/d', '/s', '/c', '"call "%HF_VCVARS%" >nul && cl /nologo /std:c++20 /EHsc /W4 /WX "%HF_SRC%" /Fe:win-probe.exe user32.lib gdi32.lib"'], { cwd: work, env, encoding: 'utf8', windowsVerbatimArguments: true });
       assert.equal(result.status, 0, result.stdout + result.stderr);
+      // forge's test program that gives another one a real console and writes down what appeared on it.
+      host = join(work, 'console-host.exe');
+      const built = spawnSync('cmd.exe', ['/d', '/s', '/c', '"call "%HF_VCVARS%" >nul && cl /nologo /std:c++20 /EHsc /utf-8 "%HF_SRC%" /Fe:console-host.exe user32.lib"'], { cwd: work, env: { ...env, HF_SRC: join(forgeHome, 'test/gen/fixtures/win_console_host.cpp') }, encoding: 'utf8', windowsVerbatimArguments: true });
+      assert.equal(built.status, 0, built.stdout + built.stderr);
     });
 
-    async function watch(binary: string, commands: string[], args: string[] = []) {
-      const child = spawn(binary, args, { stdio: 'ignore' });
-      const exit = new Promise<number | null>((resolve) => child.on('exit', resolve));
-      try {
-        const lines = run(probe, [String(child.pid), ...commands], { timeout: 30_000 });
-        return { lines: lines.trim().split(/\r?\n/), exit: commands.includes('close') ? await exit : null };
-      } finally {
-        child.kill();
+    it('when the four programs run in a console with nothing redirected, then the same text appears on it', () => {
+      const screen = (binary: string, option: string) => {
+        const file = join(work, 'screen.txt');
+        rmSync(file, { force: true });
+        const { status } = spawnSync(host, [file, binary, option], { encoding: 'utf8', timeout: 40_000 });
+        return { status, text: readFileSync(file, 'utf8') };
+      };
+      for (const option of ['--greet', '--help', '--nope']) {
+        const expected = screen(forge, option);
+        assert.match(expected.text, /Hello, world!|--greet|unknown option/);
+        for (const binary of [forgePacked, native, nativePacked]) assert.deepEqual(screen(binary, option), expected, `${binary} ${option}`);
       }
-    }
-    const same = async (commands: string[], args: string[] = []) => {
-      const expected = await watch(forge, commands, args);
-      assert.deepEqual(await watch(native, commands, args), expected);
-      return expected;
-    };
+    });
 
-    it('when they open, then the window, its icon and the controls (placed by the size of their texts) are the same', async () => {
-      const { lines } = await same(['back', 'state']);
-      assert.match(lines[0], / icon=1$/);
-      assert.match(lines.join('\n'), /^Button .* focus=1 "Greet"$/m);
+    it('when the packed ones are read, then the same UPX packed both with the same method and level', () => {
+      assert.ok(upxHeader(forgePacked), 'forge packed its release file');
+      assert.deepEqual(upxHeader(nativePacked), upxHeader(forgePacked));
     });
-    it('when Enter is pressed, then the label says hello and is measured again; a key held down does nothing', async () => {
-      const { lines } = await same(['back', 'held', 'state', 'enter', 'state']);
-      assert.match(lines[1], /"Press the button"$/);
-      assert.match(lines[4], /"Hello, world!"$/);
-    });
-    it('when another window takes the front and the user returns, then the focus is where it was', async () => {
-      await same(['back', 'back', 'state']);
-    });
-    it('when the scale of the monitor changes, then fonts, sizes and places follow', async () => {
-      await same(['back', 'dpi', '144', 'state', 'dpi', '192', 'enter', 'state']);
-    });
-    it('when resized smaller, then it keeps its first size; closed, it exits 0', async () => {
-      assert.equal((await same(['resize', '100', '50', 'state', 'close'])).exit, 0);
-    });
-    it('when drawn, then the client areas are the same pixel by pixel', async () => {
-      const picture = async (binary: string, name: string) => {
-        await watch(binary, ['back', 'shot', join(work, `${name}-open.raw`), 'enter', 'shot', join(work, `${name}-enter.raw`)]);
-        return ['open', 'enter'].map((step) => readFileSync(join(work, `${name}-${step}.raw`)));
+
+    for (const [kind, packed] of [['as built', false], ['packed by UPX', true]] as const) {
+      describe(`and both ${kind}`, () => {
+        it('when commands run through a pipe, then they print the same and exit the same', () => {
+          const cli = (binary: string, args: string[]) => {
+            const { stdout, stderr, status } = spawnSync(binary, args, { encoding: 'utf8', timeout: 20_000 });
+            return { stdout, stderr, status };
+          };
+          for (const args of [['--greet'], ['--help'], ['--nope'], ['--greet', 'more'], ['-psn_0', 'more'], [''], ['-psn_0']]) assert.deepEqual(cli(packed ? nativePacked : native, args), cli(packed ? forgePacked : forge, args), args.join(' '));
+        });
+
+      async function watch(binary: string, commands: string[], args: string[] = []) {
+        const child = spawn(binary, args, { stdio: 'ignore' });
+        const exit = new Promise<number | null>((resolve) => child.on('exit', resolve));
+        try {
+          const lines = run(probe, [String(child.pid), ...commands], { timeout: 30_000 });
+          return { lines: lines.trim().split(/\r?\n/), exit: commands.includes('close') ? await exit : null };
+        } finally {
+          child.kill();
+        }
+      }
+      const [forgeOne, nativeOne] = [() => (packed ? forgePacked : forge), () => (packed ? nativePacked : native)];
+      const same = async (commands: string[], args: string[] = []) => {
+        const expected = await watch(forgeOne(), commands, args);
+        assert.deepEqual(await watch(nativeOne(), commands, args), expected);
+        return expected;
       };
-      const [expected, actual] = [await picture(forge, 'forge'), await picture(native, 'native')];
-      expected.forEach((pixels, i) => assert.ok(pixels.equals(actual[i]), `picture ${i} differs`));
-    });
-    it('when the manifests are read, then both ask Windows for the same things', () => {
-      const asks = (binary: string) => {
-        const manifest = /<assembly[\s\S]*?<\/assembly>/.exec(readFileSync(binary, 'latin1'))?.[0] ?? '';
-        return ['Microsoft.Windows.Common-Controls', 'requestedExecutionLevel', 'PerMonitorV2', '>UTF-8<', '{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}', 'type="win32" name="local.']
-          .filter((part) => manifest.includes(part));
-      };
-      assert.deepEqual(asks(native), asks(forge));
-      assert.equal(asks(native).length, 6);
-    });
+
+      it('when they open, then the window, its icon and the controls (placed by the size of their texts) are the same', async () => {
+        const { lines } = await same(['back', 'state']);
+        assert.match(lines[0], / icon=1$/);
+        assert.match(lines.join('\n'), /^Button .* focus=1 "Greet"$/m);
+      });
+      it('when Enter is pressed, then the label says hello and is measured again; a key held down does nothing', async () => {
+        const { lines } = await same(['back', 'held', 'state', 'enter', 'state']);
+        assert.match(lines[1], /"Press the button"$/);
+        assert.match(lines[4], /"Hello, world!"$/);
+      });
+      it('when another window takes the front and the user returns, then the focus is where it was', async () => {
+        await same(['back', 'back', 'state']);
+      });
+      it('when the scale of the monitor changes, then fonts, sizes and places follow', async () => {
+        await same(['back', 'dpi', '144', 'state', 'dpi', '192', 'enter', 'state']);
+      });
+      it('when resized smaller, then it keeps its first size; closed, it exits 0', async () => {
+        assert.equal((await same(['resize', '100', '50', 'state', 'close'])).exit, 0);
+      });
+      it('when drawn, then the client areas are the same pixel by pixel', async () => {
+        const picture = async (binary: string, name: string) => {
+          await watch(binary, ['back', 'shot', join(work, `${name}-open.raw`), 'enter', 'shot', join(work, `${name}-enter.raw`)]);
+          return ['open', 'enter'].map((step) => readFileSync(join(work, `${name}-${step}.raw`)));
+        };
+        const [expected, actual] = [await picture(forgeOne(), 'forge'), await picture(nativeOne(), 'native')];
+        expected.forEach((pixels, i) => assert.ok(pixels.equals(actual[i]), `picture ${i} differs`));
+      });
+      it('when the manifests are read, then both ask Windows for the same things', () => {
+        const asks = (binary: string) => {
+          const manifest = /<assembly[\s\S]*?<\/assembly>/.exec(readFileSync(binary, 'latin1'))?.[0] ?? '';
+          return ['Microsoft.Windows.Common-Controls', 'requestedExecutionLevel', 'PerMonitorV2', '>UTF-8<', '{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}', 'type="win32" name="local.']
+            .filter((part) => manifest.includes(part));
+        };
+        assert.deepEqual(asks(nativeOne()), asks(forgeOne()));
+        assert.equal(asks(nativeOne()).length, 6);
+      });
+      });
+    }
   });
 
   describe('and on Linux', { skip: !isLinux && 'Linux only' }, () => {
