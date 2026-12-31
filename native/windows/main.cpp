@@ -22,28 +22,38 @@ static const char* const kGreeting = "Hello, world!";
 
 // --- CLI: same flags as the forge version --------------------------------------------------------
 // A GUI program starts without a console. A pipe or a file given by the caller already works; otherwise borrow the parent's console.
-static void connect_stream(DWORD id, FILE* stream) {
-  if (GetFileType(GetStdHandle(id)) == FILE_TYPE_UNKNOWN) {
-    // Fails harmlessly when it is already attached or there is no parent console. The text is UTF-8; the console
-    // belongs to the shell, so it gets its code page back.
-    if (AttachConsole(ATTACH_PARENT_PROCESS)) {
-      static UINT code_page;
-      code_page = GetConsoleOutputCP();
-      SetConsoleOutputCP(CP_UTF8);
-      std::atexit([] {
-        std::fflush(nullptr);
-        SetConsoleOutputCP(code_page);
-      });
-    }
-    FILE* reopened = nullptr;
-    if (freopen_s(&reopened, "CONOUT$", "w", stream) != 0) return;
-  }
+static bool missing(DWORD id) { return GetFileType(GetStdHandle(id)) == FILE_TYPE_UNKNOWN; }
+
+static void borrow_console() {
+  // Fails harmlessly when it is already attached or there is no parent console. The text is UTF-8; the console
+  // belongs to the shell, so it gets its code page back.
+  if (!AttachConsole(ATTACH_PARENT_PROCESS)) return;
+  static UINT code_page;
+  code_page = GetConsoleOutputCP();
+  SetConsoleOutputCP(CP_UTF8);
+  std::atexit([] {
+    std::fflush(nullptr);
+    SetConsoleOutputCP(code_page);
+  });
+}
+
+static void connect_stream(bool to_console, FILE* stream) {
+  FILE* reopened = nullptr;
+  if (to_console && freopen_s(&reopened, "CONOUT$", "w", stream) != 0) return;
   _setmode(_fileno(stream), _O_BINARY);  // "\n" stays "\n", as on macOS and Linux
 }
 
+// Both are asked before borrowing: attaching gives a handle to each missing one, which no longer looks missing while
+// its C stream still has nowhere to write.
+static void use_parent_console() {
+  const bool out = missing(STD_OUTPUT_HANDLE), error = missing(STD_ERROR_HANDLE);
+  if (out || error) borrow_console();
+  connect_stream(out, stdout);
+  connect_stream(error, stderr);
+}
+
 static int run_cli(const char* first) {
-  connect_stream(STD_OUTPUT_HANDLE, stdout);
-  connect_stream(STD_ERROR_HANDLE, stderr);
+  use_parent_console();
   if (std::strcmp(first, "--greet") == 0) std::printf("%s\n", kGreeting);
   else if (std::strcmp(first, "--version") == 0) std::printf("%s\n", kVersion);
   else if (std::strcmp(first, "--help") == 0) std::printf("%s\n", kHelp);
