@@ -10,5 +10,5 @@
     "test": "node --test \"test/**/*.test.ts\""
   },
   "repository": "github:camaleaun/forge-hello-world",
-  "forge": { "install": false, "darkMode": false }
+  "forge": { "install": false, "darkMode": false, "windows": { "compress": "upx" } }
 }
