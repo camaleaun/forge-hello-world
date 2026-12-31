@@ -19,6 +19,8 @@ const canBuild = hasCmake && (process.platform === 'darwin' || hasGtk || hasMsvc
 const target = isWindows ? 'windows' : isLinux ? 'linux' : 'macos';
 // The Linux program links GTK 4 dynamically and the macOS one AppKit; the Windows one carries the C++ runtime.
 const MAX_BINARY_BYTES = (isWindows ? 37 : 200) * 1024;
+// Below the size of the program, so that a release file that was not packed fails.
+const MAX_WINDOWS_RELEASE_BYTES = 27 * 1024;
 const version: string = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')).version;
 let work = '';
 let binary = '';
@@ -66,7 +68,7 @@ describe('given the hello-world sources and a forge checkout', { skip: !canBuild
       assert.equal(upxHeader(binary), null);
       assert.deepEqual([upxHeader(release())?.version, upxHeader(release())?.method], ['5.31', 14]);
       console.log(`# hello-forge release file size: ${statSync(release()).size} bytes`);
-      assert.ok(statSync(release()).size < statSync(binary).size);
+      assert.ok(statSync(release()).size < MAX_WINDOWS_RELEASE_BYTES, `${statSync(release()).size} bytes`);
     });
 
     it('when it runs the commands, then it prints and exits as the program does', () => {

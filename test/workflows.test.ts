@@ -118,12 +118,12 @@ describe('given the repository workflows', () => {
     for (const word of ['name: dist-macos', 'hdiutil attach', '--version', '--greet']) assert.ok(packages.includes(word), word);
   });
 
-  it('when the packages-windows job is read, then on x64 and arm64 it runs the portable .exe, which has no setup, and limits its size', () => {
+  it('when the packages-windows job is read, then on x64 and arm64 it runs the portable .exe, which has no setup, checks that UPX 5.3.1 packed it and limits its size', () => {
     const packages = job('packages-windows');
     assert.match(packages, /needs: \[check, build\]/);
     assert.match(packages, /windows-2025, arch: x86_64/);
     assert.match(packages, /windows-11-arm, arch: arm64/);
-    for (const word of ['--version', '--greet', "'Hello, world!'", '--forge-install', '-ne 2', '-gt 37KB']) assert.ok(packages.includes(word), word);
+    for (const word of ['--version', '--greet', "'Hello, world!'", '--forge-install', '-ne 2', '-gt 27KB', "5.31`0UPX!"]) assert.ok(packages.includes(word), word);
   });
 
   it('when the manifest job is read, then it checks the merged files with scripts/check-manifest.mjs and expects each package', () => {

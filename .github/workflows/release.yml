@@ -211,7 +211,9 @@ jobs:
         run: |
           $exe = Get-Item dist/*.exe
           "$($exe.Name): $($exe.Length) bytes"
-          if ($exe.Length -gt 37KB) { throw 'the .exe is bigger than 37 KB' }
+          if ($exe.Length -gt 27KB) { throw 'the .exe is bigger than 27 KB' }
+          $bytes = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($exe.FullName))
+          if (-not $bytes.Contains("5.31`0UPX!")) { throw 'UPX 5.3.1 did not pack the .exe' }
           $version = (& $exe.FullName --version | Out-String).Trim()
           $greeting = (& $exe.FullName --greet | Out-String).Trim()
           if ($version -ne $env:VERSION -or $greeting -ne 'Hello, world!') { throw "wrong output: $version, $greeting" }

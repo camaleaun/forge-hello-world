@@ -8,7 +8,7 @@ The smallest [forge](https://github.com/camaleaun/forge) app: one window with a 
 
 - `App.tsx`: the window, the button and the command.
 - `App.css`: the sizes; no colors.
-- `package.json`: name and version, and `"forge": { "install": false, "darkMode": false }`.
+- `package.json`: name and version, and `"forge": { "install": false, "darkMode": false, "windows": { "compress": "upx" } }`.
 - `icon.svg`: the app icon.
 
 ```tsx
@@ -28,11 +28,15 @@ forge does more than this app uses. It is English only; the Windows `.exe` never
 | Linux x86_64 | 18,696 bytes (0% bigger) | 18,640 bytes (0% smaller) |
 | Linux arm64 | 14,352 bytes (40% bigger) | 10,224 bytes (29% smaller) |
 | Windows x64 | 36,352 bytes (same size) | 36,352 bytes (same size) |
+| Windows x64, with UPX | 26,112 bytes (2% smaller) | 26,624 bytes (2% bigger) |
 | Windows arm64 | 36,864 bytes (same size) | 36,864 bytes (same size) |
+| Windows arm64, with UPX | 26,112 bytes (same size) | 26,112 bytes (same size) |
 
 The program only (not the package), measured in CI, both sides on the same runners. Details in each `native` README.
 
-The comparison is between programs that do the same things: [`test/parity.test.ts`](test/parity.test.ts) runs the forge app and the hand-written one of each system and expects the same output, the same window and controls, the same answer to keys (and, on Windows and Linux, the same pixels). The two differ only in the version number, the description and the identifier.
+UPX applies only to Windows: the macOS and Linux programs are not packed. The released Windows `.exe` is packed with [UPX](https://upx.github.io/) 5.3.1 (`--best --lzma`), and the hand-written build packs its program with the same release, checked by the same SHA-256, and the same parameters. A packed program unpacks itself in memory when it starts, and some antivirus programs look at packed files with more suspicion.
+
+The comparison is between programs that do the same things: [`test/parity.test.ts`](test/parity.test.ts) runs the forge app and the hand-written one of each system and expects the same output, the same window and controls, the same answer to keys (and, on Windows and Linux, the same pixels). On Windows both the programs as built and the packed ones are compared. The two differ only in the version number, the description and the identifier.
 
 ## Try it
 With a forge checkout next to this repository (`../forge`, or set `FORGE_HOME`):
@@ -56,6 +60,8 @@ build\out\hello-forge.exe --greet | Out-Host   # Hello, world!
 build\out\hello-forge.exe                      # the window
 ```
 
+`build\out\hello-forge.exe` is the program as built; the packed one that releases publish is `build\out\hello-forge-<version>-windows-<arch>.exe`. The first build downloads UPX, so it needs a connection.
+
 `.forge-ref` pins the forge commit that CI and releases use.
 
 ## Install
@@ -74,7 +80,7 @@ sudo snap install --dangerous ./hello-forge-<version>-linux-<arch>.snap    # sna
 
 It needs GTK 4. The `.deb` and `.rpm` are built on ubuntu-24.04, so they need glibc >= 2.39 (Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer). A release made while the Snap Store is down has no `.snap`.
 
-**Windows** (10 or newer): `hello-forge-<version>-windows-<arch>.exe` is the program itself; there is nothing to install. A terminal does not wait for a window program, so pipe it to see the text in order: `hello-forge.exe --greet | Out-Host`.
+**Windows** (10 or newer): `hello-forge-<version>-windows-<arch>.exe` is the program itself, packed with UPX; there is nothing to install. A terminal does not wait for a window program, so pipe it to see the text in order: `hello-forge.exe --greet | Out-Host`.
 
 The files are not signed yet: Windows shows a SmartScreen warning for a downloaded file (**More info**, then **Run anyway**).
 

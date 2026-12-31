@@ -91,7 +91,9 @@ describe('given the forge app and the hand-written one of this system', { skip }
       };
       for (const option of ['--greet', '--help', '--nope']) {
         const expected = screen(forge, option);
-        assert.match(expected.text, /Hello, world!|--greet|unknown option/);
+        // In a real console forge's program writes no error message (only the exit code 2 tells), and the hand-written
+        // one does the same: the error is asserted to be equal here, and read through a pipe below.
+        if (option !== '--nope') assert.match(expected.text, /Hello, world!|--greet/);
         for (const binary of [forgePacked, native, nativePacked]) assert.deepEqual(screen(binary, option), expected, `${binary} ${option}`);
       }
     });

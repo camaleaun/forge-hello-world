@@ -60,13 +60,21 @@ describe('given the comparison tables in the native READMEs', () => {
     for (const [system, sizes] of [
       ['linux', ['18,696', '18,640', '14,352', '10,224']],
       ['macos', ['91,072', '100,912']],
-      ['windows', ['36,352', '36,864']],
+      ['windows', ['36,352', '36,864', '26,112', '26,624']],
     ] as const) {
       const text = read(`native/${system}/README.md`);
       for (const size of sizes) assert.ok(text.includes(`${size} bytes`), `${system}: ${size}`);
-      assert.ok(read('README.md').includes(`${sizes[0]}`), `README.md: ${sizes[0]}`);
+      for (const size of system === 'windows' ? sizes : sizes.slice(0, 1)) assert.ok(read('README.md').includes(`${size}`), `README.md: ${size}`);
     }
   });
+});
+
+describe('given that only the Windows programs are packed by UPX', () => {
+  for (const readme of ['README.md', 'native/windows/README.md', 'native/macos/README.md', 'native/linux/README.md']) {
+    it(`when ${readme} is read, then it says UPX applies only to Windows`, () => {
+      assert.match(read(readme), /UPX applies only to Windows/);
+    });
+  }
 });
 
 describe('given the repository README', () => {
@@ -104,7 +112,7 @@ describe('given the size tables', () => {
     ? { percent: Math.round((100 * (mine - other)) / other), word: 'bigger' }
     : { percent: Math.round((100 * (other - mine)) / other), word: 'smaller' });
 
-  for (const [file, rows] of [['README.md', 5], ['native/linux/README.md', 2], ['native/macos/README.md', 1], ['native/windows/README.md', 2]] as const) {
+  for (const [file, rows] of [['README.md', 7], ['native/linux/README.md', 2], ['native/macos/README.md', 1], ['native/windows/README.md', 4]] as const) {
     it(`when ${file} is read, then every size says the percentage against the other side`, () => {
       const table = read(file).split('\n').filter((line) => line.startsWith('|') && line.includes(' bytes'));
       assert.equal(table.length, rows);

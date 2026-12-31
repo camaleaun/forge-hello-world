@@ -19,7 +19,7 @@ open native/macos/build/hello-forge.app
 | Same source also runs | in the browser preview (`forge start`), on Linux and Windows | macOS only |
 | Full AppKit access | no (the elements of forge) | yes |
 
-Both are built for size, without dead code, for the macOS of the machine that builds them, with the same `AppIcon.icns` and an ad-hoc signature. The languages differ: forge generates Objective-C++ (`-Os`), the hand-written one is Swift (`-Osize`), which links the Swift runtime of the system. Dark mode follows the system in both, with no code for it.
+Both are built for size, without dead code, for the macOS of the machine that builds them, with the same `AppIcon.icns` and an ad-hoc signature. Neither is packed: UPX applies only to Windows. The languages differ: forge generates Objective-C++ (`-Os`), the hand-written one is Swift (`-Osize`), which links the Swift runtime of the system. Dark mode follows the system in both, with no code for it.
 
 The same comparison for Linux (C++ + GTK 4) is in [`../linux/README.md`](../linux/README.md), and for Windows (C++ + Win32) in [`../windows/README.md`](../windows/README.md).
 
