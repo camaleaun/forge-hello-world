@@ -96,9 +96,11 @@ describe('given the repository README', () => {
 });
 
 describe('given the size tables', () => {
-  const size = /^([\d,]+) bytes \((\d+)% (bigger|smaller)\)$/;
+  const size = /^([\d,]+) bytes \((?:(\d+)% (bigger|smaller)|(same size))\)$/;
   // Each cell against the other side: bigger is measured over the smaller one, smaller over the larger one.
-  const expected = (mine: number, other: number) => (mine > other
+  const expected = (mine: number, other: number) => (mine === other
+    ? { percent: 0, word: 'same size' }
+    : mine > other
     ? { percent: Math.round((100 * (mine - other)) / other), word: 'bigger' }
     : { percent: Math.round((100 * (other - mine)) / other), word: 'smaller' });
 
@@ -112,7 +114,7 @@ describe('given the size tables', () => {
         const values = cells.map((cell) => {
           const match = size.exec(cell);
           assert.ok(match, cell);
-          return { bytes: Number(match[1].replaceAll(',', '')), percent: Number(match[2]), word: match[3] };
+          return { bytes: Number(match[1].replaceAll(',', '')), percent: Number(match[2] ?? 0), word: match[3] ?? match[4] };
         });
         values.forEach((value, i) => assert.deepEqual({ percent: value.percent, word: value.word }, expected(value.bytes, values[1 - i].bytes), line));
       }
