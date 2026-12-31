@@ -22,8 +22,8 @@ To pack the program, `build.ps1` downloads UPX 5.3.1 from its [official releases
 
 | | forge version | hand-written C++ |
 |---|---|---|
-| What you write | `../../App.tsx` (20 lines) + `../../App.css` (3 lines) | `main.cpp` (185 lines) + `app.rc` + `app.manifest` (28 lines) + `build.ps1` (55 lines) |
-| `.exe`, x64 (CI, `windows-2025`) | 36,352 bytes (same size) | 36,352 bytes (same size) |
+| What you write | `../../App.tsx` (20 lines) + `../../App.css` (3 lines) | `main.cpp` (195 lines) + `app.rc` + `app.manifest` (28 lines) + `build.ps1` (55 lines) |
+| `.exe`, x64 (CI, `windows-2025`) | 36,864 bytes (1% bigger) | 36,352 bytes (1% smaller) |
 | `.exe` packed with UPX, x64 | 26,112 bytes (2% smaller) | 26,624 bytes (2% bigger) |
 | `.exe`, arm64 (CI, `windows-11-arm`) | 36,864 bytes (same size) | 36,864 bytes (same size) |
 | `.exe` packed with UPX, arm64 | 26,112 bytes (same size) | 26,112 bytes (same size) |
@@ -31,7 +31,7 @@ To pack the program, `build.ps1` downloads UPX 5.3.1 from its [official releases
 
 Both are built with the same compiler and linker parameters, the C runtime linked the same way, and both carry the app icon and the version information. Both are light only.
 
-Before packing, forge's program is the same size; packed, the two differ by what UPX makes of their contents. It was about 7 KB bigger while forge had a generic window engine that laid out whatever the app declares; now forge writes the window of each app, as the hand-written program does, and only what the app uses is in it.
+Before packing, forge's program is the same size on arm64 and one 512-byte block bigger on x64; packed, the two differ by what UPX makes of their contents. It was about 7 KB bigger while forge had a generic window engine that laid out whatever the app declares; now forge writes the window of each app, as the hand-written program does, and only what the app uses is in it.
 
 ## What Windows makes you do by hand
 - **One `.exe` for the window and the command line.** Windows marks a program as either "console" or "GUI". This one is a GUI program, so no black console window opens with it; when it gets an argument it borrows the console of the terminal that called it (`AttachConsole`).
