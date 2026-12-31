@@ -116,7 +116,7 @@ describe('given the repository workflows', () => {
     assert.match(packages, /needs: \[check, build\]/);
     assert.match(packages, /windows-2025, arch: x86_64/);
     assert.match(packages, /windows-11-arm, arch: arm64/);
-    for (const word of ['--version', '--greet', "'Hello, world!'", '--forge-install', '-ne 2', '-gt 45KB']) assert.ok(packages.includes(word), word);
+    for (const word of ['--version', '--greet', "'Hello, world!'", '--forge-install', '-ne 2', '-gt 37KB']) assert.ok(packages.includes(word), word);
   });
 
   it('when the manifest job is read, then it checks the merged files with scripts/check-manifest.mjs and expects each package', () => {

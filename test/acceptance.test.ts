@@ -17,7 +17,7 @@ const hasMsvc = isWindows && existsSync(join(process.env['ProgramFiles(x86)'] ??
 const canBuild = hasCmake && (process.platform === 'darwin' || hasGtk || hasMsvc);
 const target = isWindows ? 'windows' : isLinux ? 'linux' : 'macos';
 // The Linux program links GTK 4 dynamically and the macOS one AppKit; the Windows one carries the C++ runtime.
-const MAX_BINARY_BYTES = (isWindows ? 45 : 200) * 1024;
+const MAX_BINARY_BYTES = (isWindows ? 37 : 200) * 1024;
 const version: string = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')).version;
 let work = '';
 let binary = '';
